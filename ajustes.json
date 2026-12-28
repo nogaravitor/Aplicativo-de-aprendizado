@@ -1,0 +1,43 @@
+[
+{"grupo":"Lembretes","onde":"claude","itens":[
+ {"id":"lembrete","nome":"Lembrar de estudar","tipo":"liga","padrao":true},
+ {"id":"lembreteHoras","nome":"Intervalo entre lembretes","tipo":"numero","padrao":6,"min":1,"max":24,"passo":1,"un":"horas"},
+ {"id":"lembreteInicio","nome":"Primeiro lembrete do dia","tipo":"numero","padrao":7,"min":0,"max":23,"passo":1,"un":"h"},
+ {"id":"avisarVideos","nome":"Avisar quando houver vídeos novos","tipo":"liga","padrao":true},
+ {"id":"silencio","nome":"Não avisar durante a noite","tipo":"liga","padrao":false},
+ {"id":"silencioDe","nome":"Silêncio começa às","tipo":"numero","padrao":22,"min":0,"max":23,"passo":1,"un":"h"},
+ {"id":"silencioAte","nome":"Silêncio termina às","tipo":"numero","padrao":7,"min":0,"max":23,"passo":1,"un":"h"}]},
+{"grupo":"Geração automática","onde":"claude","itens":[
+ {"id":"gerar","nome":"Criar conteúdo antes de o limite reiniciar","tipo":"liga","padrao":false},
+ {"id":"gerarQuando","nome":"Qual limite acompanhar","tipo":"escolha","padrao":"semana","opcoes":[["semana","Semanal"],["sessao","De 5 horas"],["ambos","Os dois"]]},
+ {"id":"semanaDia","nome":"Dia em que o limite semanal reinicia","tipo":"escolha","padrao":"","opcoes":[["","Não informado"],["0","Domingo"],["1","Segunda"],["2","Terça"],["3","Quarta"],["4","Quinta"],["5","Sexta"],["6","Sábado"]]},
+ {"id":"semanaHora","nome":"Hora em que o limite semanal reinicia","tipo":"numero","padrao":12,"min":0,"max":23,"passo":1,"un":"h"},
+ {"id":"gerarAntes","nome":"Começar quanto tempo antes","tipo":"numero","padrao":60,"min":15,"max":720,"passo":15,"un":"min"},
+ {"id":"gerarVideos","nome":"Máximo de vídeos por vez","tipo":"numero","padrao":4,"min":0,"max":30,"passo":1,"un":""},
+ {"id":"gerarQuestoes","nome":"Máximo de questões por vez","tipo":"numero","padrao":12,"min":0,"max":60,"passo":1,"un":""}]},
+{"grupo":"Feed","itens":[
+ {"id":"exercicioACada","nome":"Um exercício a cada","tipo":"numero","padrao":3,"min":2,"max":20,"passo":1,"un":"cartões"},
+ {"id":"pesoTrecho","nome":"Preferência por trechos de vídeo","tipo":"numero","padrao":6,"min":0,"max":10,"passo":0.5,"un":""},
+ {"id":"pesoYoutube","nome":"Preferência por aulas do YouTube","tipo":"numero","padrao":3,"min":0,"max":10,"passo":0.5,"un":""},
+ {"id":"pesoSlide","nome":"Preferência por slides narrados","tipo":"numero","padrao":1,"min":0,"max":10,"passo":0.5,"un":""},
+ {"id":"velocidadeVoz","nome":"Velocidade da narração","tipo":"numero","padrao":1.1,"min":0.7,"max":2,"passo":0.1,"un":"x"}]},
+{"grupo":"Exercícios","itens":[
+ {"id":"faceis","nome":"Questões fáceis","tipo":"numero","padrao":58,"min":10,"max":90,"passo":1,"un":"%"},
+ {"id":"medias","nome":"Questões médias","tipo":"numero","padrao":30,"min":5,"max":80,"passo":1,"un":"%","nota":"O restante são difíceis. A parte difícil cresce com a sua proficiência."},
+ {"id":"testeQuestoes","nome":"Questões no teste para pular assunto","tipo":"numero","padrao":5,"min":3,"max":15,"passo":1,"un":""},
+ {"id":"testeAcertos","nome":"Acertos para passar no teste","tipo":"numero","padrao":80,"min":50,"max":100,"passo":5,"un":"%"}]},
+{"grupo":"Progressão e revisão","itens":[
+ {"id":"abre","nome":"Proficiência para liberar o próximo assunto","tipo":"numero","padrao":50,"min":10,"max":95,"passo":5,"un":"%"},
+ {"id":"minResp","nome":"Questões antes de liberar o próximo","tipo":"numero","padrao":6,"min":1,"max":40,"passo":1,"un":""},
+ {"id":"revisaoDias","nome":"Primeira revisão depois de","tipo":"numero","padrao":3,"min":1,"max":30,"passo":1,"un":"dias"},
+ {"id":"revisaoVezes","nome":"Cada acerto multiplica o intervalo por","tipo":"numero","padrao":2,"min":1.1,"max":4,"passo":0.1,"un":""},
+ {"id":"revisaoMax","nome":"Intervalo máximo de revisão","tipo":"numero","padrao":180,"min":7,"max":365,"passo":1,"un":"dias"},
+ {"id":"repetirDias","nome":"A mesma questão volta a contar depois de","tipo":"numero","padrao":3,"min":1,"max":30,"passo":1,"un":"dias"}]},
+{"grupo":"Peso das respostas","avancado":true,"itens":[
+ {"id":"ganho1","nome":"Ganho ao acertar uma fácil","tipo":"numero","padrao":12,"min":1,"max":60,"passo":1,"un":"%"},
+ {"id":"ganho2","nome":"Ganho ao acertar uma média","tipo":"numero","padrao":20,"min":1,"max":60,"passo":1,"un":"%"},
+ {"id":"ganho3","nome":"Ganho ao acertar uma difícil","tipo":"numero","padrao":28,"min":1,"max":60,"passo":1,"un":"%"},
+ {"id":"perda1","nome":"Perda ao errar uma fácil","tipo":"numero","padrao":30,"min":0,"max":80,"passo":1,"un":"%"},
+ {"id":"perda2","nome":"Perda ao errar uma média","tipo":"numero","padrao":20,"min":0,"max":80,"passo":1,"un":"%"},
+ {"id":"perda3","nome":"Perda ao errar uma difícil","tipo":"numero","padrao":12,"min":0,"max":80,"passo":1,"un":"%"}]}
+]

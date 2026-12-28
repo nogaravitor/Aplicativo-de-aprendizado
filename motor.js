@@ -1,23 +1,34 @@
 // Regras de estudo: proficiência, esquecimento, progressão e sorteio. Sem tela, para poder testar.
 (function (g) {
   const DIA = 864e5;
-  const ABRE = 0.5, MIN_RESP = 6;
+  // Todos os parâmetros vêm de ajustes.json; aqui ficam só os valores usados se o arquivo não carregar.
+  const P = { abre: 50, minResp: 6, revisaoDias: 3, revisaoVezes: 2, revisaoMax: 180, repetirDias: 3, faceis: 58, medias: 30, ganho1: 12, ganho2: 20, ganho3: 28, perda1: 30, perda2: 20, perda3: 12 };
+  // Junta os padrões com o que a pessoa escolheu; valor fora do permitido volta ao limite.
+  function ajustar(grupos, escolhas = {}) {
+    for (const i of grupos.flatMap((g) => g.itens)) {
+      const v = escolhas[i.id];
+      P[i.id] = i.tipo === "liga" ? (typeof v === "boolean" ? v : i.padrao)
+        : i.tipo === "escolha" ? (i.opcoes.some((o) => o[0] === v) ? v : i.padrao)
+        : Number.isFinite(v) ? Math.min(i.max, Math.max(i.min, v)) : i.padrao;
+    }
+    return P;
+  }
   const novo = () => ({ v: 1, t: {}, q: {}, v_: {}, conc: 0.7, auto: true, log: [] });
   const topico = (e, id) => e.t[id] || { p: 0.1, n: 0, ok: 0, s: 0, ult: 0 };
 
-  // Intervalo de revisão dobra a cada dia de acerto seguido: 3, 6, 12... até 180 dias.
-  const intervalo = (t) => Math.min(180, 3 * 2 ** t.s);
+  // Intervalo de revisão cresce a cada dia de acerto seguido. Nos padrões: 3, 6, 12... até 180 dias.
+  const intervalo = (t) => Math.min(P.revisaoMax, P.revisaoDias * P.revisaoVezes ** t.s);
   const atraso = (t, agora) => t.ult ? (agora - t.ult) / DIA / intervalo(t) : 0;
   // O que sobra da proficiência com o tempo sem rever: cai até a metade.
   const atual = (t, agora) => t.p * (0.5 + 0.5 * 2 ** -Math.max(0, atraso(t, agora) - 1));
-  // Vídeo visto e nunca praticado também volta, como exercício, depois de 3 dias.
-  const vencido = (t, agora) => t.n > 0 ? atraso(t, agora) >= 1 : !!t.visto && agora - t.visto >= 3 * DIA;
-  const urgencia = (t, agora) => t.n > 0 ? atraso(t, agora) : (agora - (t.visto || agora)) / DIA / 3;
+  // Vídeo visto e nunca praticado também volta, como exercício, no prazo da primeira revisão.
+  const vencido = (t, agora) => t.n > 0 ? atraso(t, agora) >= 1 : !!t.visto && agora - t.visto >= P.revisaoDias * DIA;
+  const urgencia = (t, agora) => t.n > 0 ? atraso(t, agora) : (agora - (t.visto || agora)) / DIA / P.revisaoDias;
 
   function aberto(e, a) {
     const t = e.t[a.id];
     if (t && t.aberto) return true;
-    return a.pre.every((id) => { const x = topico(e, id); return x.p >= ABRE && x.n >= MIN_RESP; });
+    return a.pre.every((id) => { const x = topico(e, id); return x.p >= P.abre / 100 && x.n >= P.minResp; });
   }
   // Frequência inversa à proficiência.
   const peso = (e, a, agora) => 1.05 - atual(topico(e, a.id), agora);
@@ -41,12 +52,12 @@
 
   function responder(e, q, certo, agora) {
     const t = { ...topico(e, q.t) }, ant = e.q[q.id];
-    // Repetir a mesma questão em menos de 3 dias não conta: mede memória, não domínio.
-    const base = ant?.val ?? ant?.ult, f = !ant || agora - base >= 3 * DIA ? 1 : 0;
+    // Repetir a mesma questão antes do prazo não conta: mede memória, não domínio.
+    const base = ant?.val ?? ant?.ult, f = !ant || agora - base >= P.repetirDias * DIA ? 1 : 0;
     const venc = !t.ult || atraso(t, agora) >= 0.8, d = q.dif - 1;
     // Em certo ou errado o chute acerta metade: vale menos.
-    if (certo) t.p += (1 - t.p) * [0.12, 0.2, 0.28][d] * f * (q.opcoes?.length === 2 ? 0.7 : 1);
-    else { t.p = atual(t, agora); t.p -= t.p * [0.3, 0.2, 0.12][d] * f; } // errar confirma o esquecimento
+    if (certo) t.p += (1 - t.p) * [P.ganho1, P.ganho2, P.ganho3][d] / 100 * f * (q.opcoes?.length === 2 ? 0.7 : 1);
+    else { t.p = atual(t, agora); t.p -= t.p * [P.perda1, P.perda2, P.perda3][d] / 100 * f; } // errar confirma o esquecimento
     const outroDia = !t.ult || new Date(t.ult).toDateString() !== new Date(agora).toDateString();
     if (!certo) t.s = 0;
     else if (outroDia && t.n && venc && f) t.s = Math.min(6, t.s + 1);
@@ -72,7 +83,7 @@
   function escolherQuestao(e, qs, agora, r) {
     if (!qs.length) return null;
     const p = atual(topico(e, qs[0].t), agora);
-    const dif = [0.58 - 0.1 * p, 0.3, 0.12 + 0.1 * p];
+    const fa = P.faceis / 100, me = Math.min(P.medias / 100, 1 - fa), dif = [Math.max(0.02, fa - 0.1 * p), me, Math.max(0.02, 1 - fa - me) + 0.1 * p];
     return sortear(qs, qs.map((q) => {
       const h = e.q[q.id];
       const rec = !h ? 1.5 : agora - h.ult < DIA ? 0.02 : agora - h.ult < 7 * DIA ? 0.3 : 1;
@@ -159,5 +170,5 @@
     for (const [k, c] of Object.entries(outro.cortes || {})) e.cortes = { [k]: c, ...e.cortes };
     return faltam.length;
   }
-  g.M = { juntar, DIA, ABRE, MIN_RESP, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
+  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
 })(typeof window === "undefined" ? globalThis : window);

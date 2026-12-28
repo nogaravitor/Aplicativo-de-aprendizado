@@ -21,6 +21,7 @@ let tAviso; const avisar = (t) => { const a = $("#aviso"); a.textContent = t; a.
 const WEB = !!window.APRENDER_WEB; // versão hospedada fora do Claude: toca YouTube, guarda no aparelho
 let trechos = [], assuntos = [], cenas = [], questoes = [], videos = [], ids = new Set();
 let estado = M.novo(), db = null, sample = null, tts = null, carregado = false, somLigado = false;
+let grupos = [], escolhas = {};
 const as = (id) => assuntos.find((a) => a.id === id);
 
 // ---------- Guardar o progresso ----------
@@ -69,6 +70,11 @@ async function ligarBanco() {
     if (!carregado) { recuperar(); fila.forEach((f) => f(estado)); carregado = true; salvar(); redesenhar(); }
     selo();
   }, () => { clearTimeout(lento); guardarAqui(); avisar("Não consegui abrir seu progresso. Feche e abra o aplicativo."); });
+  db.doc("config/ajustes").onSnapshot((s) => {
+    if (s.metadata.hasPendingWrites || gravando) return;
+    escolhas = s.exists ? { ...s.data().valores } : {}; M.ajustar(grupos, escolhas); espelhar();
+    if (vista === "ajustes" && !$("#aj").contains(document.activeElement)) desenharAjustes();
+  }, () => {});
   db.collection("conteudo").onSnapshot((s) => {
     for (const d of s.docs) {
       const { tipo, item } = d.data();
@@ -170,7 +176,7 @@ function cartaoCena(c) {
       if (somLigado && tts) {
         for (let k = i; k < N; k++) {
           if (k !== i) p.mostrar(k);
-          try { await tts.speak(c.quadros[k].fala, { language: "pt-BR", rate: 1.1 }); }
+          try { await tts.speak(c.quadros[k].fala, { language: "pt-BR", rate: M.P.velocidadeVoz }); }
           catch (e) { if (v !== p.vez) return; if (e?.code === "viewer_stopped") return p.pausar(); return p.semVoz(k, v); }
           if (v !== p.vez) return;
         }
@@ -290,7 +296,7 @@ async function explicar(q, i, alvo, b) {
 }
 const comQuestao = () => assuntos.filter((a) => M.aberto(estado, a) && questoes.some((q) => q.t === a.id));
 let ultimoT = "";
-const inedita = (q, agora) => { const h = estado.q[q.id]; return !h || agora - (h.val ?? h.ult) >= 3 * M.DIA; };
+const inedita = (q, agora) => { const h = estado.q[q.id]; return !h || agora - (h.val ?? h.ult) >= M.P.repetirDias * M.DIA; };
 function proximaQuestao(t, video) {
   const agora = Date.now(); let a = t && as(t);
   if (video) { const l = questoes.filter((q) => q.video === video && inedita(q, agora)); if (l.length) return M.escolherQuestao(estado, l, agora); }
@@ -307,14 +313,14 @@ function sessao(t, video) {
   cx.replaceChildren(el("div", { class: "linha", style: "margin-top:0" }, el("button", { onclick: exInicio }, "Encerrar")), cartaoQuestao(q, () => sessao(t, video)));
   $("#exercicios").scrollTop = 0;
 }
-// Quem já sabe o básico não precisa esperar: 4 de 5 no teste libera o assunto.
+// Quem já sabe o básico não precisa esperar: passar no teste libera o assunto.
 function teste(a) {
-  const agora = Date.now(), l = questoes.filter((q) => a.pre.includes(q.t)).map((q) => [Math.random() + (q.dif > 1 ? .5 : 0) + (q.opcoes.length > 2 ? .4 : 0) + (estado.q[q.id] ? -.6 : 0), q]).sort((x, y) => y[0] - x[0]).slice(0, 5).map((x) => x[1]);
+  const agora = Date.now(), l = questoes.filter((q) => a.pre.includes(q.t)).map((q) => [Math.random() + (q.dif > 1 ? .5 : 0) + (q.opcoes.length > 2 ? .4 : 0) + (estado.q[q.id] ? -.6 : 0), q]).sort((x, y) => y[0] - x[0]).slice(0, M.P.testeQuestoes).map((x) => x[1]), precisa = Math.ceil(l.length * M.P.testeAcertos / 100);
   let i = 0, ok = 0; ir("exercicios"); const cx = $("#ex");
   const passo = () => {
     if (i === l.length) {
-      const passou = ok >= 4; if (passou) mudar((e) => { e.t[a.id] = { ...M.topico(e, a.id), aberto: true }; });
-      cx.replaceChildren(el("h2", {}, passou ? `${a.nome} liberado` : "Ainda não foi desta vez"), el("p", {}, `Você acertou ${ok} de ${l.length}. ${passou ? "" : "São precisos 4 acertos. O aplicativo vai trazer o que faltou."}`), el("div", { class: "linha" }, passou && el("button", { class: "cheio", onclick: () => sessao(a.id) }, "Praticar agora"), el("button", { onclick: exInicio }, "Voltar"))); return;
+      const passou = ok >= precisa; if (passou) mudar((e) => { e.t[a.id] = { ...M.topico(e, a.id), aberto: true }; });
+      cx.replaceChildren(el("h2", {}, passou ? `${a.nome} liberado` : "Ainda não foi desta vez"), el("p", {}, `Você acertou ${ok} de ${l.length}. ${passou ? "" : "São precisos ${precisa} acertos. O aplicativo vai trazer o que faltou."}`), el("div", { class: "linha" }, passou && el("button", { class: "cheio", onclick: () => sessao(a.id) }, "Praticar agora"), el("button", { onclick: exInicio }, "Voltar"))); return;
     }
     const q = l[i++];
     cx.replaceChildren(el("p", {}, el("b", {}, `Teste para liberar ${a.nome}: ${i} de ${l.length}`)), cartaoQuestao(q, () => { if (estado.q[q.id]?.ok) ok++; passo(); })); $("#exercicios").scrollTop = 0;
@@ -337,7 +343,7 @@ function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length,
 const naTela = []; let nCartao = 0, vistosT = "";
 const serve = (x) => !x.url || x.ok;
 // Vídeo de verdade antes de slide: trecho aberto, depois YouTube com trecho marcado, aula inteira e por fim o slide narrado.
-const gosto = (x) => x.arquivo ? 6 : x.url ? (x.conferida ? 1.5 : 0.7) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? 6 : 3) : 0.5) : 1;
+const gosto = (x) => 0.001 + (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
 function escolherVideo() {
   const agora = Date.now();
   const abertos = assuntos.filter((a) => M.aberto(estado, a) && [...cenas, ...trechos, ...videos].some((x) => serve(x) && x.t === a.id));
@@ -352,7 +358,7 @@ function escolherVideo() {
 }
 function novoCartao() {
   const x = escolherVideo(), repetido = x && (estado.v_[x.id] || naTela.includes(x.id));
-  if (++nCartao % 3 === 0 || (nCartao > 1 && repetido && nCartao % 2 === 0)) { // sem vídeo novo, entram mais exercícios
+  if (++nCartao % M.P.exercicioACada === 0 || (nCartao > 1 && repetido && nCartao % 2 === 0)) { // sem vídeo novo, entram mais exercícios
     const q = proximaQuestao();
     if (q) return el("article", { class: "card cq" }, el("div", { class: "topo " + area(q.t) }, "Exercício rápido"), el("div", { class: "rol" }, cartaoQuestao(q, () => $("#feed").scrollBy({ top: $("#feed").clientHeight, behavior: "smooth" }))));
   }
@@ -377,26 +383,63 @@ function desenharAssuntos() {
       if (a.sub !== sub) r.push(el("h3", {}, sub = a.sub));
       if (!questoes.some((q) => q.t === a.id)) { r.push(el("div", { class: "tp" }, el("div", {}, el("span", {}, a.nome), el("span", { class: "nota" }, "Em preparação")))); return r; }
       r.push(el("div", { class: "tp" }, el("div", {}, el("span", {}, a.nome), el("span", {}, !ab ? "Bloqueado" : t.n ? p + "%" : "Novo")),
-        ab ? el("div", { class: "barra" }, el("i", { style: `width:${p}%` })) : el("div", {}, el("p", { class: "nota" }, `Libera com ${Math.round(M.ABRE * 100)}% e ${M.MIN_RESP} questões em ${a.pre.map((x) => as(x).nome).join(" e ")}.`), el("button", { onclick: () => teste(a) }, "Já sei isso: fazer teste")),
+        ab ? el("div", { class: "barra" }, el("i", { style: `width:${p}%` })) : el("div", {}, el("p", { class: "nota" }, `Libera com ${M.P.abre}% e ${M.P.minResp} questões em ${a.pre.map((x) => as(x).nome).join(" e ")}.`), el("button", { onclick: () => teste(a) }, "Já sei isso: fazer teste")),
         ab && el("div", { class: "linha", style: "margin:8px 0 0" }, el("button", { onclick: () => praticar(a.id) }, "Praticar"), el("button", { onclick: () => { ir("pedir"); $("#pa").value = a.id; $("#pt").focus(); } }, "Pedir mais"),
           M.vencido(t, agora) && el("span", { class: "nota", style: "align-self:center" }, "Hora de rever"))));
       return r;
     })];
   });
-  const abertos = comQuestao(), agoraP = el("p", { class: "nota" }), nBase = el("b");
+  cx.replaceChildren(...[el("p", {}, "Quanto maior a proficiência, menos o assunto aparece. Sem revisão, ela cai e o assunto volta."),
+    !WEB && el("button", { onclick: (e) => avaliar(av, e.currentTarget) }, "Avaliar meu desempenho"), av, ...blocos.flat()].filter(Boolean));
+}
+
+// ---------- Ajustes ----------
+// A tela é montada a partir de ajustes.json: parâmetro novo no arquivo aparece aqui sem mexer no código.
+const espelhar = () => { try { localStorage.setItem("aprender-ajustes", JSON.stringify(escolhas)); } catch {} };
+let gravando = 0, tGravar;
+function escolher(id, v) {
+  escolhas = { ...escolhas, [id]: v }; if (v === undefined) delete escolhas[id];
+  M.ajustar(grupos, escolhas); espelhar(); selo(); gravarAjustes();
+}
+function gravarAjustes() {
+  if (WEB) return; clearTimeout(tGravar); gravando = 1;
+  tGravar = setTimeout(async () => {
+    try { if (!db) throw 0; await db.doc("config/ajustes").set({ valores: escolhas, atualizado: Date.now() }); }
+    catch { avisar("Não consegui guardar o ajuste na sua conta. Ele vale só neste aparelho por enquanto."); }
+    gravando = 0;
+  }, 500);
+}
+function campo(i) {
+  const id = "aj-" + i.id, v = M.P[i.id], nota = i.nota && el("p", { class: "nota" }, i.nota);
+  if (i.tipo === "liga") return el("div", { class: "aj" }, el("label", { class: "chk" }, el("input", { type: "checkbox", id, checked: v, onchange: (e) => escolher(i.id, e.target.checked) }), i.nome), nota);
+  if (i.tipo === "escolha") { const s = el("select", { id, onchange: (e) => escolher(i.id, e.target.value) }, i.opcoes.map(([k, n]) => el("option", { value: k }, n))); s.value = v; return el("div", { class: "aj" }, el("label", { for: id }, i.nome), s, nota); }
+  const cx = el("input", { type: "number", inputmode: "decimal", id, min: i.min, max: i.max, step: i.passo, value: v });
+  const por = (x) => { const n = Number.isFinite(x) ? Math.min(i.max, Math.max(i.min, +x.toFixed(2))) : i.padrao; cx.value = n; escolher(i.id, n); };
+  cx.addEventListener("change", () => por(parseFloat(cx.value.replace(",", "."))));
+  return el("div", { class: "aj" }, el("label", { for: id }, i.nome), el("div", { class: "num" },
+    el("button", { type: "button", "aria-label": `Diminuir: ${i.nome}`, onclick: () => por(+cx.value - i.passo) }, "−"), cx,
+    el("button", { type: "button", "aria-label": `Aumentar: ${i.nome}`, onclick: () => por(+cx.value + i.passo) }, "+"), i.un && el("span", {}, i.un)), nota);
+}
+function desenharAjustes() {
+  const agora = Date.now(), abertos = comQuestao(), agoraP = el("p", { class: "nota" }), nBase = el("b");
   const contar = () => { nBase.textContent = `${Math.round((estado.conc ?? .7) * 100)}%`; agoraP.textContent = `Hoje o feed está em ${Math.round(M.fatia(estado, abertos, agora) * 100)}% concurso e ${100 - Math.round(M.fatia(estado, abertos, agora) * 100)}% outros temas.`; };
   const prop = el("div", { class: "prop" }, el("label", { for: "conc" }, "Parte do feed para concurso: ", nBase),
     el("input", { type: "range", id: "conc", min: 0, max: 100, step: 5, value: Math.round((estado.conc ?? .7) * 100), oninput: (e) => { estado.conc = +e.target.value / 100; contar(); }, onchange: (e) => { const v = +e.target.value / 100; mudar((x) => { x.conc = v; }); } }),
     el("label", { class: "chk" }, el("input", { type: "checkbox", id: "auto", checked: estado.auto !== false, onchange: (e) => { const v = e.target.checked; mudar((x) => { x.auto = v; }); contar(); } }), "Ajustar conforme meu desempenho"), agoraP);
   contar();
-  cx.replaceChildren(...[prop, el("p", {}, "Quanto maior a proficiência, menos o assunto aparece. Sem revisão, ela cai e o assunto volta."),
-    !WEB && el("button", { onclick: (e) => avaliar(av, e.currentTarget) }, "Avaliar meu desempenho"), av, ...blocos.flat(), levar()].filter(Boolean));
+  const abertosAntes = new Set([...document.querySelectorAll("#aj details[open]")].map((d) => d.dataset.g));
+  const blocos = grupos.filter((g) => !WEB || g.onde !== "claude").map((g) => {
+    const d = el("details", { class: "prop", "data-g": g.grupo }, el("summary", {}, g.grupo), g.itens.map(campo),
+      el("button", { onclick: () => { for (const i of g.itens) delete escolhas[i.id]; escolher(g.itens[0].id, undefined); desenharAjustes(); avisar(`${g.grupo}: valores padrão de volta.`); } }, "Voltar ao padrão"));
+    d.open = abertosAntes.has(g.grupo); return d;
+  });
+  $("#aj").replaceChildren(prop, ...blocos, levar());
 }
 function levar() {
   const cx = el("textarea", { id: "cod", rows: 3, placeholder: "Cole aqui o código copiado na outra versão", "aria-label": "Código do progresso" });
   return el("details", { class: "prop" }, el("summary", {}, "Levar progresso para a outra versão"), el("p", { class: "nota" }, "O código junta as respostas dos dois lados, sem apagar nada."),
     el("button", { onclick: async () => { const { log, v_, t, cortes } = estado, c = JSON.stringify({ log, v_, t, cortes }); try { await navigator.clipboard.writeText(c); avisar("Código copiado."); } catch { cx.value = c; cx.select(); avisar("Copie o texto da caixa."); } } }, "Copiar código"), cx,
-    el("button", { onclick: () => { let d; try { d = JSON.parse(cx.value); if (!Array.isArray(d.log)) throw 0; } catch { return avisar("Este código não é válido."); } let n = 0; mudar((e) => { n = M.juntar(e, d, questoes); }); desenharAssuntos(); avisar(`${n} respostas novas juntadas.`); } }, "Juntar progresso"));
+    el("button", { onclick: () => { let d; try { d = JSON.parse(cx.value); if (!Array.isArray(d.log)) throw 0; } catch { return avisar("Este código não é válido."); } let n = 0; mudar((e) => { n = M.juntar(e, d, questoes); }); avisar(`${n} respostas novas juntadas.`); } }, "Juntar progresso"));
 }
 async function avaliar(alvo, b) {
   if (estado.log.length < 5) { alvo.textContent = "Responda pelo menos 5 questões para o Avaliador ter o que analisar."; return; }
@@ -480,18 +523,18 @@ function desenharEquipe(l) {
 
 // ---------- Navegação ----------
 const vis0 = () => { const f = $("#feed"); return f.children[Math.round(f.scrollTop / f.clientHeight)]; };
-const VISTAS = ["videos", "exercicios", "assuntos", "pedir"];
+const VISTAS = ["videos", "exercicios", "assuntos", "pedir", "ajustes"];
 let vista = "";
 function mostrar(v) {
   if (v === vista) return; vista = v;
   if (v !== "videos" && atual?.tocando) atual.pausar();
   for (const x of VISTAS) { $("#" + x).hidden = x !== v; const a = $(`nav a[href="#${x}"]`); x === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
-  if (v === "exercicios" && !$("#ex .q")) exInicio(); if (v === "videos") vis0()?.entrar?.(); if (v === "assuntos") desenharAssuntos();
+  if (v === "exercicios" && !$("#ex .q")) exInicio(); if (v === "videos") vis0()?.entrar?.(); if (v === "assuntos") desenharAssuntos(); if (v === "ajustes") desenharAjustes();
 }
 const daHash = () => VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "videos";
 function ir(v) { mostrar(v); if (location.hash !== "#" + v) location.hash = v; }
 function redesenhar() {
-  selo(); if (vista === "assuntos") desenharAssuntos(); if (vista === "exercicios" && !$("#ex .q")) exInicio();
+  selo(); if (vista === "assuntos") desenharAssuntos(); if (vista === "ajustes") desenharAjustes(); if (vista === "exercicios" && !$("#ex .q")) exInicio();
   if (!somLigado && $("#feed").scrollTop < 5 && !$("#feed .res") && vista === "videos") { atual?.parar(); $("#feed").replaceChildren(); naTela.length = 0; nCartao = 0; encher(4); }
 }
 addEventListener("hashchange", () => mostrar(daHash()));
@@ -501,9 +544,11 @@ $("#feed").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowU
 
 async function iniciar(antes) {
   const ler = (f) => fetch(f + ".json").then((r) => { if (!r.ok) throw Error(f); return r.json(); });
-  try { [assuntos, cenas, questoes, videos, trechos] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos"].map(ler)); }
+  try { [assuntos, cenas, questoes, videos, trechos, grupos] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes"].map(ler)); }
   catch { $("#feed").append(el("p", { style: "color:#fff;padding:24px" }, "Não consegui carregar o conteúdo. Feche e abra o aplicativo.")); return; }
   ids = new Set(assuntos.map((a) => a.id));
+  try { escolhas = JSON.parse(localStorage.getItem("aprender-ajustes") || "{}") || {}; } catch {}
+  M.ajustar(grupos, escolhas);
   listarAssuntos(); $("#pa").addEventListener("change", () => { $("#po").hidden = $("#pa").value !== OUTRO; });
   if (antes?.pt) { $("#pt").value = antes.pt; $("#pa").value = antes.pa; }
   if (WEB) { document.body.classList.add("web"); try { const s = localStorage.getItem("aprender"); if (s) estado = normal(JSON.parse(s)); } catch {} $("#fped").hidden = true; $("#pweb").hidden = false; }
