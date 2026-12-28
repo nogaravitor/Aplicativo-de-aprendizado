@@ -1,0 +1,163 @@
+// Regras de estudo: proficiência, esquecimento, progressão e sorteio. Sem tela, para poder testar.
+(function (g) {
+  const DIA = 864e5;
+  const ABRE = 0.5, MIN_RESP = 6;
+  const novo = () => ({ v: 1, t: {}, q: {}, v_: {}, conc: 0.7, auto: true, log: [] });
+  const topico = (e, id) => e.t[id] || { p: 0.1, n: 0, ok: 0, s: 0, ult: 0 };
+
+  // Intervalo de revisão dobra a cada dia de acerto seguido: 3, 6, 12... até 180 dias.
+  const intervalo = (t) => Math.min(180, 3 * 2 ** t.s);
+  const atraso = (t, agora) => t.ult ? (agora - t.ult) / DIA / intervalo(t) : 0;
+  // O que sobra da proficiência com o tempo sem rever: cai até a metade.
+  const atual = (t, agora) => t.p * (0.5 + 0.5 * 2 ** -Math.max(0, atraso(t, agora) - 1));
+  // Vídeo visto e nunca praticado também volta, como exercício, depois de 3 dias.
+  const vencido = (t, agora) => t.n > 0 ? atraso(t, agora) >= 1 : !!t.visto && agora - t.visto >= 3 * DIA;
+  const urgencia = (t, agora) => t.n > 0 ? atraso(t, agora) : (agora - (t.visto || agora)) / DIA / 3;
+
+  function aberto(e, a) {
+    const t = e.t[a.id];
+    if (t && t.aberto) return true;
+    return a.pre.every((id) => { const x = topico(e, id); return x.p >= ABRE && x.n >= MIN_RESP; });
+  }
+  // Frequência inversa à proficiência.
+  const peso = (e, a, agora) => 1.05 - atual(topico(e, a.id), agora);
+  // Parte do feed para concurso: começa no valor escolhido e acompanha onde há mais a aprender.
+  function fatia(e, lista, agora) {
+    const c = lista.filter((a) => a.concurso), o = lista.filter((a) => !a.concurso);
+    if (!c.length) return 0; if (!o.length) return 1;
+    const b = e.conc ?? 0.7; if (e.auto === false) return b;
+    const media = (l) => l.reduce((s, a) => s + peso(e, a, agora), 0) / l.length;
+    const x = b * media(c), y = (1 - b) * media(o);
+    return x + y ? x / (x + y) : b;
+  }
+
+  function sortear(itens, pesos, r = Math.random) {
+    const total = pesos.reduce((s, x) => s + x, 0);
+    if (!itens.length || total <= 0) return null;
+    let x = r() * total;
+    for (let i = 0; i < itens.length; i++) if ((x -= pesos[i]) < 0) return itens[i];
+    return itens[itens.length - 1];
+  }
+
+  function responder(e, q, certo, agora) {
+    const t = { ...topico(e, q.t) }, ant = e.q[q.id];
+    // Repetir a mesma questão em menos de 3 dias não conta: mede memória, não domínio.
+    const base = ant?.val ?? ant?.ult, f = !ant || agora - base >= 3 * DIA ? 1 : 0;
+    const venc = !t.ult || atraso(t, agora) >= 0.8, d = q.dif - 1;
+    // Em certo ou errado o chute acerta metade: vale menos.
+    if (certo) t.p += (1 - t.p) * [0.12, 0.2, 0.28][d] * f * (q.opcoes?.length === 2 ? 0.7 : 1);
+    else { t.p = atual(t, agora); t.p -= t.p * [0.3, 0.2, 0.12][d] * f; } // errar confirma o esquecimento
+    const outroDia = !t.ult || new Date(t.ult).toDateString() !== new Date(agora).toDateString();
+    if (!certo) t.s = 0;
+    else if (outroDia && t.n && venc && f) t.s = Math.min(6, t.s + 1);
+    if (f) t.n++;
+    t.ok += certo ? 1 : 0;
+    t.tot = (t.tot || 0) + 1;
+    if (!certo || !t.ult || (venc && f)) t.ult = agora; // acerto adiantado não adia a revisão
+    e.t[q.t] = t;
+    e.q[q.id] = { n: (ant?.n || 0) + 1, ok: certo, ult: agora, val: f ? agora : base };
+    e.log.push([agora, q.id, certo ? 1 : 0]);
+    if (e.log.length > 400) e.log.splice(0, e.log.length - 400);
+    return t;
+  }
+  // Assunto liberado fica liberado, mesmo se a proficiência do anterior cair depois.
+  function liberar(e, assuntos) {
+    const novos = [];
+    for (const a of assuntos) if (a.pre.length && !e.t[a.id]?.aberto && aberto(e, a)) {
+      e.t[a.id] = { ...topico(e, a.id), aberto: true }; novos.push(a);
+    }
+    return novos;
+  }
+
+  function escolherQuestao(e, qs, agora, r) {
+    if (!qs.length) return null;
+    const p = atual(topico(e, qs[0].t), agora);
+    const dif = [0.58 - 0.1 * p, 0.3, 0.12 + 0.1 * p];
+    return sortear(qs, qs.map((q) => {
+      const h = e.q[q.id];
+      const rec = !h ? 1.5 : agora - h.ult < DIA ? 0.02 : agora - h.ult < 7 * DIA ? 0.3 : 1;
+      const n = qs.filter((x) => x.dif === q.dif).length;
+      return dif[q.dif - 1] / n * rec * (h && !h.ok ? 2 : 1);
+    }), r);
+  }
+  function escolherAssunto(e, lista, agora, evitar, r, extra = () => 1) {
+    const l = lista.filter((a) => a.id !== evitar);
+    const base = l.length ? l : lista;
+    const f = fatia(e, lista, agora), tot = { true: 0, false: 0 };
+    const w = base.map((a) => { const x = peso(e, a, agora) * extra(a); tot[!!a.concurso] += x; return x; });
+    return sortear(base, base.map((a, i) => (a.concurso ? f : 1 - f) * w[i] / (tot[!!a.concurso] || 1)), r);
+  }
+  const revisoes = (e, assuntos, agora) => assuntos.filter((a) => vencido(topico(e, a.id), agora))
+    .sort((a, b) => urgencia(topico(e, b.id), agora) - urgencia(topico(e, a.id), agora));
+
+  // Avaliador de expressões em x, sem executar código vindo do conteúdo.
+  function expr(s) {
+    const k = s.match(/\d+\.?\d*(?:e-?\d+)?|\.\d+|Math\.\w+|x|\*\*|[-+*/(),]/g) || [];
+    if (k.join("") !== s.replace(/\s/g, "")) throw Error("expressão inválida");
+    let i = 0;
+    const soma = () => { let a = mult(); while (k[i] === "+" || k[i] === "-") { const o = k[i++], b = mult(), c = a; a = o === "+" ? (x) => c(x) + b(x) : (x) => c(x) - b(x); } return a; };
+    const mult = () => { let a = un(); while (k[i] === "*" || k[i] === "/") { const o = k[i++], b = un(), c = a; a = o === "*" ? (x) => c(x) * b(x) : (x) => c(x) / b(x); } return a; };
+    const un = () => { if (k[i] === "-") { i++; const a = un(); return (x) => -a(x); } if (k[i] === "+") i++; return pot(); };
+    const pot = () => { const a = atomo(); if (k[i] === "**") { i++; const b = un(); return (x) => a(x) ** b(x); } return a; };
+    const atomo = () => {
+      const w = k[i++];
+      if (w === "(") { const a = soma(); if (k[i++] !== ")") throw Error("parêntese"); return a; }
+      if (w === "x") return (x) => x;
+      if (w?.startsWith("Math.")) {
+        const f = Math[w.slice(5)];
+        if (typeof f === "number") return () => f;
+        if (typeof f !== "function" || k[i++] !== "(") throw Error("função");
+        const as = [soma()]; while (k[i] === ",") { i++; as.push(soma()); }
+        if (k[i++] !== ")") throw Error("parêntese");
+        return (x) => f(...as.map((a) => a(x)));
+      }
+      if (w === undefined || isNaN(+w)) throw Error("termo");
+      return () => +w;
+    };
+    const f = soma(); if (i !== k.length) throw Error("sobra"); return f;
+  }
+
+  const https = (u) => typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u);
+  const txt = (s, n) => typeof s === "string" && s.trim() && s.length <= n;
+  const num2 = (a) => Array.isArray(a) && a.length === 2 && a.every(Number.isFinite) && a[0] < a[1];
+  function visualOk(v) {
+    try {
+      switch (v?.tipo) {
+        case "formula": return v.linhas.length && v.linhas.length <= 3 && v.linhas.every((l) => txt(l, 40));
+        case "fluxo": return v.itens.length >= 2 && v.itens.length <= 4 && v.itens.every((l) => txt(l, 40));
+        case "comparar": return v.itens.length >= 2 && v.itens.length <= 6 && v.itens.every((i) => txt(i.rotulo, 40) && Number.isFinite(i.valor) && i.valor >= 0);
+        case "tabela": return v.linhas.length <= 4 && v.linhas.every((l) => l.length <= 3 && l.every((c) => typeof c === "string" && c.length <= 40));
+        case "destaque": return !!txt(v.grande, 20);
+        case "grafico": { const f = expr(v.fn); return num2(v.x) && num2(v.y) && Number.isFinite(f((v.x[0] + v.x[1]) / 2)) && (v.ponto == null || Number.isFinite(f(v.ponto))); }
+      }
+    } catch { /* cai no falso */ }
+    return false;
+  }
+  // Conteúdo criado na hora só entra se seguir o formato e citar fonte.
+  function valido(tipo, x, ids) {
+    if (tipo === "assunto") return !!(x && /^(eng|mod|ger)\.[a-z0-9-]+\.[a-z0-9-]+$/.test(x.id) && txt(x.nome, 60) && txt(x.sub, 60) && Array.isArray(x.pre));
+    if (!x || !ids.has(x.t) || !txt(x.id, 80)) return false;
+    if (tipo === "cena") return !!(txt(x.titulo, 90) && Array.isArray(x.quadros) && x.quadros.length >= 3 && x.quadros.length <= 8 &&
+      x.quadros.every((q) => txt(q.texto, 160) && txt(q.fala, 900) && visualOk(q.visual)) && x.fontes?.length && x.fontes.every((f) => txt(f.nome, 300) && https(f.url)));
+    if (tipo === "questao") return !!([1, 2, 3].includes(x.dif) && txt(x.enunciado, 2500) && Array.isArray(x.opcoes) && x.opcoes.length >= 2 && x.opcoes.length <= 5 &&
+      x.opcoes.every((o) => txt(o, 500)) && new Set(x.opcoes).size === x.opcoes.length && Number.isInteger(x.certa) && x.opcoes[x.certa] !== undefined && txt(x.explicacao, 2000) && txt(x.fonte?.nome, 300) && https(x.fonte.url));
+    if (tipo === "trecho") return !!(txt(x.titulo, 90) && /^clipes\/[\w-]+\.mp4$/.test(x.arquivo) && txt(x.licenca, 60) && !/ND/.test(x.licenca) && x.fontes?.length && x.fontes.every((f) => https(f.url)) && (x.legendas || []).every((l) => l.length === 3 && l[0] < l[1] && txt(l[2], 220)));
+    if (x.inicio != null && !(Number.isInteger(x.inicio) && x.inicio >= 0 && (x.fim == null || (Number.isInteger(x.fim) && x.fim > x.inicio)))) return false;
+    if (tipo === "video") return !!(txt(x.titulo, 200) && /^https:\/\/(www\.youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/.test(x.url));
+    return false;
+  }
+  // Junta o progresso de dois aparelhos refazendo, em ordem, as respostas que faltam.
+  function juntar(e, outro, qs) {
+    const tem = new Set(e.log.map((l) => l[0] + l[1])), por = new Map(qs.map((q) => [q.id, q]));
+    const faltam = (outro.log || []).filter((l) => Array.isArray(l) && Number.isFinite(l[0]) && por.has(l[1]) && !tem.has(l[0] + l[1])).sort((a, b) => a[0] - b[0]);
+    for (const [quando, id, ok] of faltam) responder(e, por.get(id), !!ok, quando);
+    e.log.sort((a, b) => a[0] - b[0]);
+    for (const [k, v] of Object.entries(outro.v_ || {})) if (Number.isFinite(v)) e.v_[k] = Math.max(e.v_[k] || 0, v);
+    for (const [k, t] of Object.entries(outro.t || {})) if (t?.aberto || Number.isFinite(t?.visto)) {
+      const x = { ...topico(e, k) }; if (t.aberto) x.aberto = true; if (Number.isFinite(t.visto)) x.visto = Math.max(x.visto || 0, t.visto); e.t[k] = x;
+    }
+    for (const [k, c] of Object.entries(outro.cortes || {})) e.cortes = { [k]: c, ...e.cortes };
+    return faltam.length;
+  }
+  g.M = { juntar, DIA, ABRE, MIN_RESP, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
+})(typeof window === "undefined" ? globalThis : window);

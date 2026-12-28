@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Aprender</title>
+<meta name="claude:search" content="Aplicativo de estudo para celular em formato de vídeos curtos verticais, como Reels ou TikTok, com aba de exercícios reais e criados. A pessoa rola vídeos narrados, responde questões, vê a proficiência por assunto e pede conteúdo novo ao Claude. Cartões em cores chapadas por área: engenharia, mundo moderno e conhecimentos gerais.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b49c4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<link rel="stylesheet" href="app.css"></head><body>
+<main>
+<section id="videos" aria-label="Vídeos"><div id="feed" tabindex="0"></div></section>
+<section id="exercicios" hidden><div class="pag"><h1>Exercícios</h1><div id="ex"></div></div></section>
+<section id="assuntos" hidden><div class="pag"><h1>Assuntos</h1><div id="as"></div></div></section>
+<section id="pedir" hidden><div class="pag"><h1>Pedir conteúdo</h1>
+<p id="pweb" hidden>Os pedidos ao Claude ficam na versão do Claude. <a href="https://claude.ai/artifact/PQXSezRvC5RdJA18zppZxb">Abrir o Aprender no Claude</a></p>
+<form id="fped"><label for="pt">O que você quer aprender?</label>
+<textarea id="pt" rows="3" maxlength="600" placeholder="Ex.: integral por partes, com exercícios de concurso"></textarea>
+<label for="pa">Assunto</label><select id="pa"></select>
+<div id="po" hidden><label for="pn">Nome do assunto novo</label><input id="pn" maxlength="60" placeholder="Ex.: Trigonometria">
+<label for="pk">Área</label><select id="pk"><option value="eng">Engenharia</option><option value="mod">Mundo moderno</option><option value="ger">Conhecimentos gerais</option></select></div>
+<button class="cheio" id="pb">Pedir ao Claude</button></form>
+<p class="nota">O Claude procura aulas prontas, monta um vídeo curto e três exercícios, sempre com fonte. Leva cerca de um minuto.</p>
+<div id="pr" aria-live="polite"></div><div id="ph"></div><h2>Equipe</h2><div id="eq"></div></div></section>
+</main>
+<nav><a href="#videos">Vídeos</a><a href="#exercicios">Exercícios<b id="bd" hidden></b></a><a href="#assuntos">Assuntos</a><a href="#pedir">Pedir</a></nav>
+<div id="aviso" role="status"></div>
+<script>window.APRENDER_WEB = true;</script><script src="motor.js"></script><script src="app.js"></script></body></html>
