@@ -74,3 +74,6 @@ svg.g{width:100%;height:auto;max-height:36vh;overflow:visible}.g .c{fill:none;st
 .pronto .palco h2{font-size:clamp(21px,5.8vw,30px)}.pronto .palco p{margin:0}.pronto .linha{margin:0}
 .trecho video{width:100%;max-height:52vh;background:#000;object-fit:contain}.trecho .palco h2{font-size:clamp(21px,5.8vw,30px)}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}details .nota{margin:0 0 10px}
+.pronto .palco{gap:9px;overflow-y:auto;justify-content:safe center}.pronto .palco>*{flex:none}.pronto .palco h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pronto .palco p{font-size:15px;line-height:1.35}.web .pe{padding-right:18px}.web .pronto .pe{gap:6px}.web .pronto .pe button,.web .pronto .pe .bt{padding:8px 9px;font-size:13px}
+@media(max-height:700px){.web .pronto .palco h2{font-size:19px;-webkit-line-clamp:2}}

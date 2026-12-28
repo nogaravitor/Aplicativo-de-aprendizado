@@ -203,8 +203,8 @@ function cartaoPronto(v) {
   const corte = () => estado.cortes?.[v.id] || (v.inicio != null || v.fim != null ? [v.inicio || 0, v.fim ?? null] : null);
   const url = () => { const c = corte(); return v.url + (c?.[0] ? `&t=${c[0]}s` : ""); };
   const info = el("p", { class: "tr" }), contar = () => { const c = corte(); info.textContent = c ? `Trecho: ${mmss(c[0])}${c[1] ? " a " + mmss(c[1]) : " em diante"}` : "Aula inteira. Marque o trecho que interessa."; };
-  const abrir = el("a", { class: "bt", href: url(), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, WEB ? "Abrir no YouTube" : "Assistir no YouTube");
-  const ex = el("button", { onclick: () => praticar(v.t, v.id) }, "Exercício"), er = el("button", { onclick: () => relatar(v) }, "Relatar erro");
+  const abrir = el("a", { class: "bt", href: url(), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, WEB ? "YouTube" : "Assistir no YouTube");
+  const ex = el("button", { onclick: () => praticar(v.t, v.id) }, "Exercício"), er = !WEB && el("button", { onclick: () => relatar(v) }, "Relatar erro");
   const textos = [el("h2", {}, v.titulo), v.canal && el("p", {}, v.canal + (v.idioma === "en" ? " · em inglês" : "")), v.novo ? el("p", {}, "Encontrada agora pelo Claude. O Professor ainda não conferiu.") : v.conferida ? el("p", { class: "tr" }, "Assunto conferido em ", link("página do autor ou da instituição", v.base)) : el("p", { class: "tr" }, "Conteúdo ainda não conferido: escolhida pelo título.")];
   if (!WEB) {
     contar();
@@ -221,7 +221,7 @@ function cartaoPronto(v) {
     mudar((e) => { (e.cortes ??= {})[v.id] = c; }); contar(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
   };
   const n = el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, caixa, ...textos, info,
-    el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"))), el("div", { class: "pe" }, som, ex, abrir, er));
+    el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"))), el("div", { class: "pe" }, som, ex, abrir));
   contar(); acertarSom();
   n.entrar = async () => {
     if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p;
@@ -506,7 +506,7 @@ async function iniciar(antes) {
   ids = new Set(assuntos.map((a) => a.id));
   listarAssuntos(); $("#pa").addEventListener("change", () => { $("#po").hidden = $("#pa").value !== OUTRO; });
   if (antes?.pt) { $("#pt").value = antes.pt; $("#pa").value = antes.pa; }
-  if (WEB) { try { const s = localStorage.getItem("aprender"); if (s) estado = normal(JSON.parse(s)); } catch {} $("#fped").hidden = true; $("#pweb").hidden = false; }
+  if (WEB) { document.body.classList.add("web"); try { const s = localStorage.getItem("aprender"); if (s) estado = normal(JSON.parse(s)); } catch {} $("#fped").hidden = true; $("#pweb").hidden = false; }
   encher(4); mostrar(daHash()); desenharEquipe([]); ligarBanco();
 }
 const hot = window.claude?.hot;
