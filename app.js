@@ -148,6 +148,7 @@ async function ligarBanco() {
       const i = l.findIndex((x) => x.id === item?.id);
       if (retirado) { if (i >= 0) l.splice(i, 1); continue; }
       if (!M.valido(tipo, item, ids)) continue;
+      if (doArquivo.has(item.id)) continue; // a versão do arquivo já passou pelas correções; a do banco é a primeira
       const x = { ...item, ok: true, novo: !revisado };
       if (i < 0) l.push(x); else l[i] = x;
     }
@@ -315,7 +316,7 @@ function minhasNotas() {
   return d;
 }
 // Aula que só existe na conta (pedida ao Claude) vai com os próprios dados no endereço, porque a versão web não a conhece.
-let fixos = new Set();
+let fixos = new Set(), doArquivo = new Set();
 const idYT = (v) => v.url.split("v=")[1]?.slice(0, 11) || "";
 const naWeb = (v, s) => `${config.versaoWeb}#` + new URLSearchParams({ v: v.id, ...(s != null ? { t: s } : {}), ...(fixos.has(v.id) ? {} : { yt: idYT(v), n: v.titulo, a: v.t }) });
 let yt = null;
@@ -507,7 +508,7 @@ function cartaoQuestao(q, depois, topo = {}) {
     const certo = i === q.certa, contou = !h || inedita(q, Date.now()); let novos = [];
     const agora = Date.now(); mudar((e) => { M.responder(e, q, certo, agora); novos = M.liberar(e, assuntos); });
     ops.forEach((b, k) => { b.disabled = true; if (k === q.certa) b.classList.add("s"); else if (k === i) b.classList.add("n"); });
-    const ia = el("div", { class: "exp" }), c = cenas.find((x) => x.id === q.video) || trechos.find((x) => x.id === q.video) || videos.find((x) => x.id === q.video);
+    const ia = el("div", { class: "exp" }), c = [...cenas, ...trechos, ...videos].find((x) => x.id === q.video || (!x.de && q.aulas?.includes(x.id) && noFeed(x)));
     const doAssunto = [...cenas, ...trechos, ...videos].filter((x) => x.t === q.t && noFeed(x)).sort((x, y) => gosto(y) * M.agrado(estado, y) - gosto(x) * M.agrado(estado, x))[0];
     const caixa = el("div", { class: "res", tabindex: "-1" }, el("strong", { class: certo ? "bom" : i < 0 ? "" : "ruim" }, certo ? "Você acertou" : i < 0 ? "Sem problema, este assunto vai voltar" : "Você errou"),
       el("p", {}, "Resposta: ", el("b", {}, `${"ABCDE"[q.certa]}${q.opcoes[q.certa].length < 60 ? `, ${q.opcoes[q.certa]}` : ""}`)), el("p", { class: "exp" }, q.explicacao), !contou && el("p", { class: "nota" }, `Você respondeu esta há pouco. Repetir ajuda a fixar, mas a proficiência só muda depois de ${M.P.repetirDias} ${M.P.repetirDias === 1 ? "dia" : "dias"}.`),
@@ -536,10 +537,12 @@ const comQuestao = () => assuntos.filter((a) => M.aberto(estado, a) && questoes.
 let ultimoT = "", ultimaQ = "";
 const sortearQuestao = (l, agora) => { const boas = l.filter((q) => inedita(q, agora)), sem = l.filter((q) => q.id !== ultimaQ), q = M.escolherQuestao(estado, boas.length ? boas : sem.length ? sem : l, agora); ultimaQ = q?.id || ""; return q; };
 const inedita = (q, agora) => { const h = estado.q[q.id]; return !h || agora - (h.val ?? h.ult) >= M.P.repetirDias * M.DIA; };
+// Questões do tema da aula: a que nasceu dela (video) e as que o mapa de ligações aponta (aulas).
+const daAula = (q, id) => q.video === id || !!q.aulas?.includes(id);
 // so: aceita apenas as questões que ele aprova; sem nenhuma, devolve null.
 function proximaQuestao(t, video, so) {
   const agora = Date.now(), todas = so ? questoes.filter(so) : questoes, tem = new Set(todas.map((q) => q.t)); let a = t && as(t);
-  if (video) { const l = todas.filter((q) => q.video === video && inedita(q, agora)); if (l.length) return sortearQuestao(l, agora); }
+  if (video) { const l = todas.filter((q) => daAula(q, video)); return l.length ? sortearQuestao(l, agora) : null; }
   if (!a) {
     const abertos = comQuestao().filter((x) => tem.has(x.id)), rev = M.revisoes(estado, abertos, agora).filter((x) => x.id !== ultimoT);
     a = rev[0] && Math.random() < .6 ? rev[0] : M.escolherAssunto(estado, abertos, agora, ultimoT, undefined, (x) => todas.some((q) => q.t === x.id && inedita(q, agora)) ? 1 : 0.1);
@@ -553,20 +556,24 @@ const saida = (de) => VOLTAR[de] ? () => { exInicio(); ir(de); } : exInicio;
 // Sessão com começo e fim: de um assunto, vai até acabarem as questões dele; sem assunto, dura uma rodada.
 function sessao(t, video, de = "exercicios", repetir = false) {
   const agora = Date.now(), feitas = new Set(), sair = saida(de), abertos = new Set(comQuestao().map((a) => a.id)), nome = t && as(t).nome;
-  const serve = (q) => !feitas.has(q.id) && (t ? q.t === t || (video && q.video === video) : abertos.has(q.t)) && (repetir || inedita(q, agora));
+  const serve = (q) => !feitas.has(q.id) && (video ? daAula(q, video) : t ? q.t === t : abertos.has(q.t)) && (repetir || inedita(q, agora));
   const n = questoes.filter(serve).length, total = t ? n : Math.min(n, M.P.rodada); let i = 0, ok = 0;
   const botaoSair = (c) => el("button", { class: c, onclick: sair }, VOLTAR[de] || "Voltar ao início");
+  // Ao sair da aula, o resto do assunto é oferta, nunca continuação sem aviso.
+  const outras = () => video ? questoes.filter((q) => q.t === t && !daAula(q, video) && inedita(q, agora)).length : 0;
+  const maisDoAssunto = () => { const k = outras(); return k > 0 && el("button", { onclick: () => sessao(t, null, de) }, `Outros de ${nome} (${k})`); };
   if (!n) {
-    const ha = questoes.some((q) => t ? q.t === t : abertos.has(q.t));
-    parar(el("h2", { tabindex: "-1" }, ha ? "Você já fez todos" : "Ainda não há questões"), el("p", {}, ha ? `Os exercícios ${t ? `de ${nome}` : "liberados"} voltam a contar ${M.P.repetirDias} ${M.P.repetirDias === 1 ? "dia" : "dias"} depois de respondidos.` : WEB ? "Este assunto ainda não tem exercícios." : "Peça exercícios deste assunto na aba Pedir."),
-      el("div", { class: "linha" }, botaoSair("cheio"), ha && el("button", { onclick: () => sessao(t, video, de, true) }, "Repetir mesmo assim"))); return;
+    const ha = questoes.some((q) => video ? daAula(q, video) : t ? q.t === t : abertos.has(q.t));
+    if (video && !ha && !outras()) return sessao(t, null, de);
+    parar(el("h2", { tabindex: "-1" }, ha ? "Você já fez todos" : video ? "Esta aula ainda não tem exercícios próprios" : "Ainda não há questões"), el("p", {}, video && !ha ? "Há outros do mesmo assunto, mas não são sobre o que esta aula mostra." : ha ? `Os exercícios ${video ? "desta aula" : t ? `de ${nome}` : "liberados"} voltam a contar ${M.P.repetirDias} ${M.P.repetirDias === 1 ? "dia" : "dias"} depois de respondidos.` : WEB ? "Este assunto ainda não tem exercícios." : "Peça exercícios deste assunto na aba Pedir."),
+      el("div", { class: "linha" }, botaoSair("cheio"), maisDoAssunto(), ha && el("button", { onclick: () => sessao(t, video, de, true) }, "Repetir mesmo assim"))); return;
   }
   const passo = () => {
     const q = i < total && proximaQuestao(t, video, serve);
     if (!q) {
       const resta = questoes.filter(serve).length; Rascunho.fechar();
-      parar(el("h2", { tabindex: "-1" }, t ? "Acabaram os exercícios" : "Rodada concluída"), el("p", {}, `Você acertou ${ok} de ${i}${t ? ` em ${nome}` : ""}. `, t ? "Não há mais exercícios novos deste assunto por agora." : resta ? "" : "Não há mais exercícios novos por agora."),
-        el("div", { class: "linha" }, botaoSair("cheio"), t ? el("button", { onclick: () => sessao(null, null, de) }, "Praticar outros assuntos") : resta > 0 && el("button", { onclick: () => sessao(null, null, de) }, "Mais uma rodada")));
+      parar(el("h2", { tabindex: "-1" }, video ? "Acabaram os exercícios desta aula" : t ? "Acabaram os exercícios" : "Rodada concluída"), el("p", {}, `Você acertou ${ok} de ${i}${t && !video ? ` em ${nome}` : ""}. `, video ? "" : t ? "Não há mais exercícios novos deste assunto por agora." : resta ? "" : "Não há mais exercícios novos por agora."),
+        el("div", { class: "linha" }, botaoSair("cheio"), maisDoAssunto() || (t ? el("button", { onclick: () => sessao(null, null, de) }, "Praticar outros assuntos") : resta > 0 && el("button", { onclick: () => sessao(null, null, de) }, "Mais uma rodada"))));
       $("#ex h2").focus({ preventScroll: true }); return;
     }
     feitas.add(q.id); i++;
@@ -831,7 +838,7 @@ async function iniciar(antes) {
   const ler = (f) => fetch(f + ".json").then((r) => { if (!r.ok) throw Error(f); return r.json(); });
   try { [assuntos, cenas, questoes, videos, trechos, grupos, config] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config"].map(ler)); }
   catch { $("#feed").append(el("p", { style: "color:#fff;padding:24px" }, "Não consegui carregar o conteúdo. Feche e abra o aplicativo.")); return; }
-  ids = new Set(assuntos.map((a) => a.id)); fixos = new Set(videos.map((v) => v.id));
+  ids = new Set(assuntos.map((a) => a.id)); fixos = new Set(videos.map((v) => v.id)); doArquivo = new Set([...cenas, ...questoes, ...videos].map((x) => x.id));
   try { escolhas = JSON.parse(localStorage.getItem("aprender-ajustes") || "{}") || {}; } catch {}
   M.ajustar(grupos, escolhas); vestir();
   for (const a of document.querySelectorAll("nav a")) $("i", a).prepend(ic(a.dataset.ic));
