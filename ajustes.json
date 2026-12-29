@@ -15,9 +15,13 @@
  {"id":"gerarAntes","nome":"Começar quanto tempo antes","tipo":"numero","padrao":60,"min":15,"max":720,"passo":15,"un":"min"},
  {"id":"gerarVideos","nome":"Máximo de vídeos por vez","tipo":"numero","padrao":4,"min":0,"max":30,"passo":1,"un":""},
  {"id":"gerarQuestoes","nome":"Máximo de questões por vez","tipo":"numero","padrao":12,"min":0,"max":60,"passo":1,"un":""}]},
+{"grupo":"YouTube","onde":"claude","itens":[
+ {"id":"youtubeNoClaude","nome":"Mostrar as aulas do YouTube no feed desta versão","tipo":"liga","padrao":false,"nota":"Elas tocam dentro do aplicativo só na versão web. Aqui apareceriam como link."}]},
 {"grupo":"Feed","itens":[
  {"id":"exercicioACada","nome":"Um exercício a cada","tipo":"numero","padrao":3,"min":2,"max":20,"passo":1,"un":"cartões"},
  {"id":"pesoProvas","nome":"Seguir o que mais cai nas provas","tipo":"numero","padrao":50,"min":0,"max":100,"passo":10,"un":"%"},
+ {"id":"pesoNotas","nome":"Quanto minhas avaliações mudam o que aparece","tipo":"numero","padrao":60,"min":0,"max":100,"passo":10,"un":"%"},
+ {"id":"notaEsconde","nome":"Esconder o que recebeu nota até (0 não esconde)","tipo":"numero","padrao":1,"min":0,"max":3,"passo":1,"un":"estrela(s)"},
  {"id":"pesoTrecho","nome":"Preferência por trechos de vídeo","tipo":"numero","padrao":6,"min":0,"max":10,"passo":0.5,"un":""},
  {"id":"pesoYoutube","nome":"Preferência por aulas do YouTube","tipo":"numero","padrao":3,"min":0,"max":10,"passo":0.5,"un":""},
  {"id":"aulaLonga","nome":"Aula sem trecho é longa a partir de","tipo":"numero","padrao":15,"min":3,"max":120,"passo":1,"un":"min"},

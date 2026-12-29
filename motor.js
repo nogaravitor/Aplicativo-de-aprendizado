@@ -2,7 +2,7 @@
 (function (g) {
   const DIA = 864e5;
   // Todos os parâmetros vêm de ajustes.json; aqui ficam só os valores usados se o arquivo não carregar.
-  const P = { abre: 50, minResp: 6, revisaoDias: 3, revisaoVezes: 2, revisaoMax: 180, repetirDias: 3, faceis: 58, medias: 30, ganho1: 12, ganho2: 20, ganho3: 28, perda1: 30, perda2: 20, perda3: 12, pesoProvas: 50 };
+  const P = { abre: 50, minResp: 6, revisaoDias: 3, revisaoVezes: 2, revisaoMax: 180, repetirDias: 3, faceis: 58, medias: 30, ganho1: 12, ganho2: 20, ganho3: 28, perda1: 30, perda2: 20, perda3: 12, pesoProvas: 50, pesoNotas: 60, notaEsconde: 1 };
   // Junta os padrões com o que a pessoa escolheu; valor fora do permitido volta ao limite.
   function ajustar(grupos, escolhas = {}) {
     for (const i of grupos.flatMap((g) => g.itens)) {
@@ -13,7 +13,7 @@
     }
     return P;
   }
-  const novo = () => ({ v: 1, t: {}, q: {}, v_: {}, conc: 0.7, auto: true, log: [] });
+  const novo = () => ({ v: 1, t: {}, q: {}, v_: {}, av: {}, conc: 0.7, auto: true, log: [] });
   const topico = (e, id) => e.t[id] || { p: 0.1, n: 0, ok: 0, s: 0, ult: 0 };
 
   // Intervalo de revisão cresce a cada dia de acerto seguido. Nos padrões: 3, 6, 12... até 180 dias.
@@ -80,6 +80,19 @@
     return novos;
   }
 
+  // Notas da pessoa (1 a 5). A nota vale para o item e, em parte, para os parecidos: mesmo canal, tipo ou origem.
+  const chaves = (x) => (x.opcoes ? ["origem:" + x.origem, "prova:" + String(x.fonte?.nome || "").split(",")[0]]
+    : ["tipo:" + (x.quadros ? "slide" : x.arquivo ? "trecho" : "aula"), x.canal && "canal:" + x.canal, x.idioma && "idioma:" + x.idioma]).filter(Boolean);
+  const recusado = (e, id) => { const a = e.av?.[id]; return !!a && a.n <= P.notaEsconde; };
+  function darNota(e, x, n, m, agora) { (e.av ??= {})[x.id] = { n, m, k: chaves(x), em: agora }; }
+  function agrado(e, x) {
+    if (recusado(e, x.id)) return 0;
+    const l = Object.values(e.av || {}); if (!l.length) return 1;
+    const s = chaves(x).map((k) => { const y = l.filter((a) => a.k?.includes(k)); return y.reduce((t, a) => t + (a.n - 3) / 2, 0) / (y.length + 2); });
+    const propria = e.av[x.id] ? (e.av[x.id].n - 3) / 2 : 0;
+    return 2 ** (2 * P.pesoNotas / 100 * (propria + s.reduce((t, y) => t + y, 0)));
+  }
+
   function escolherQuestao(e, qs, agora, r) {
     if (!qs.length) return null;
     const p = atual(topico(e, qs[0].t), agora);
@@ -88,7 +101,7 @@
       const h = e.q[q.id];
       const rec = !h ? 1.5 : agora - h.ult < DIA ? 0.02 : agora - h.ult < 7 * DIA ? 0.3 : 1;
       const n = qs.filter((x) => x.dif === q.dif).length;
-      return dif[q.dif - 1] / n * rec * (h && !h.ok ? 2 : 1);
+      return dif[q.dif - 1] / n * rec * (h && !h.ok ? 2 : 1) * (agrado(e, q) || 0.0001);
     }), r);
   }
   function escolherAssunto(e, lista, agora, evitar, r, extra = () => 1) {
@@ -171,7 +184,8 @@
       const x = { ...topico(e, k) }; if (t.aberto) x.aberto = true; if (Number.isFinite(t.visto)) x.visto = Math.max(x.visto || 0, t.visto); e.t[k] = x;
     }
     for (const [k, c] of Object.entries(outro.cortes || {})) e.cortes = { [k]: c, ...e.cortes };
+    for (const [k, a] of Object.entries(outro.av || {})) if (a?.n >= 1 && a.n <= 5 && !(e.av?.[k]?.em >= a.em)) (e.av ??= {})[k] = a;
     return faltam.length;
   }
-  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
+  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
 })(typeof window === "undefined" ? globalThis : window);

@@ -19,7 +19,7 @@ const fontes = (fs) => el("p", { class: "fonte" }, "Fonte: ", fs.flatMap((f, i) 
 let tAviso; const avisar = (t) => { const a = $("#aviso"); a.textContent = t; a.classList.add("v"); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove("v"), 4000); };
 
 const WEB = !!window.APRENDER_WEB; // versão hospedada fora do Claude: toca YouTube, guarda no aparelho
-let trechos = [], assuntos = [], cenas = [], questoes = [], videos = [], ids = new Set();
+let config = {}, trechos = [], assuntos = [], cenas = [], questoes = [], videos = [], ids = new Set();
 let estado = M.novo(), db = null, sample = null, tts = null, carregado = false, somLigado = false;
 let grupos = [], escolhas = {};
 const as = (id) => assuntos.find((a) => a.id === id);
@@ -156,7 +156,7 @@ function cartaoCena(c) {
       el("button", { "aria-label": "Pausar", onclick: () => p.pausar() }),
       el("button", { "aria-label": "Próximo quadro", onclick: () => p.i < N - 1 ? p.tocar(p.i + 1) : p.fim() })),
     el("div", { class: "pe" }, bSom, el("button", { onclick: () => { if (p.tocando) p.pausar(); detalhes(n, c); } }, "Fontes"),
-      bEx), comeca);
+      bEx, bNota(c)), comeca);
   const p = {
     i: 0, vez: 0, tocando: false, relogio: 0,
     mostrar(i) {
@@ -207,29 +207,59 @@ const longa = (x) => x.duracao > M.P.aulaLonga * 60 && x.fim == null && !estado.
 const TEMPOS = { descricao: "tempos da descrição do vídeo", legenda: "tempos da legenda publicada pelo autor", espectador: "tempos marcados por um espectador nos comentários" };
 // Trecho em destaque e o resto da aula à mão: ir(inicio, fim) toca aqui; sem ela, cada parte abre no YouTube.
 function outrasPartes(v, ir) {
-  const l = v.partes || [], ab = (s) => `${v.url}&t=${s}s`, fim = v.fim != null && v.fim < (v.duracao || Infinity) - 5 ? v.fim : null;
+  const l = v.partes || [], ab = (s) => naWeb(v, s), fim = v.fim != null && v.fim < (v.duracao || Infinity) - 5 ? v.fim : null;
   const b = (s, f, ...f2) => ir ? el("button", { onclick: () => ir(s, f) }, ...f2) : el("a", { class: "bt", href: ab(s), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, ...f2);
   return [fim != null && el("div", { class: "linha" }, b(fim, null, `Continuar a aula em ${mmss(fim)}`)),
     l.length > 1 && el("details", { class: "partes" }, el("summary", {}, `Outras partes da aula (${l.length})`), el("div", {}, ...l.map(([s, n], i) => b(s, l[i + 1]?.[0] ?? null, el("b", {}, mmss(s)), " " + n))), el("p", { class: "tr" }, `Fonte: ${TEMPOS[v.tempos]}.`))].filter(Boolean);
 }
+// ---------- Avaliação do conteúdo ----------
+function notas(x) {
+  const cx = el("div", { class: "notas" }), tipo = x.opcoes ? "questao" : "video";
+  const des = () => {
+    const a = estado.av?.[x.id], por = (n, m) => { const t = Date.now(); mudar((e) => M.darNota(e, x, n, m, t)); des(); };
+    cx.replaceChildren(el("p", {}, a ? "Sua nota" : `O que você achou ${x.opcoes ? "desta questão" : "deste vídeo"}?`),
+      el("div", { class: "estrelas" }, [1, 2, 3, 4, 5].map((n) => el("button", { type: "button", class: a && n <= a.n && "c", "aria-pressed": String(a?.n === n), "aria-label": `Nota ${n} de 5`, onclick: () => por(n, a?.m || []) }, a && n <= a.n ? "★" : "☆"))),
+      a ? el("div", { class: "motivos" }, (config.motivos?.[tipo] || []).map((t) => { const tem = a.m?.includes(t); return el("button", { type: "button", class: tem && "c", "aria-pressed": String(!!tem), onclick: () => por(a.n, tem ? a.m.filter((y) => y !== t) : [...(a.m || []), t]) }, t); })) : "",
+      a ? el("p", { class: "nota" }, M.recusado(estado, x.id) ? "Não vai mais aparecer. Você pode desfazer em Ajustes, Minhas avaliações." : "Guardada. Toque nos motivos, se quiser.") : "");
+  };
+  des(); return cx;
+}
+function avaliarVideo(n, x) {
+  if (atual?.tocando) atual.pausar();
+  n.querySelector(".mais")?.remove(); const d = el("div", { class: "mais" }, el("h3", { style: "margin-top:0" }, x.titulo), notas(x), el("div", { class: "linha" }, el("button", { onclick: () => { d.remove(); const a = estado.av?.[x.id], b = n.querySelector(".bnota"); if (a && b) b.textContent = `★ ${a.n}`; } }, "Fechar")));
+  n.append(d);
+}
+const bNota = (x) => el("button", { class: "bnota", onclick: (ev) => avaliarVideo(ev.currentTarget.closest(".card"), x) }, estado.av?.[x.id] ? `★ ${estado.av[x.id].n}` : "Avaliar");
+function minhasNotas() {
+  const l = Object.entries(estado.av || {}).sort((a, b) => b[1].em - a[1].em), nome = (id) => { const x = [...cenas, ...trechos, ...videos, ...questoes].find((y) => y.id === id); return x ? x.titulo || x.enunciado.slice(0, 80) : "Item retirado"; };
+  const d = el("details", { class: "prop", "data-g": "notas" }, el("summary", {}, `Minhas avaliações (${l.length})`),
+    l.length ? l.slice(0, 60).map(([id, a]) => el("div", { class: "item" }, el("b", {}, "★".repeat(a.n) + "☆".repeat(5 - a.n)), " ", nome(id), a.m?.length ? el("div", { class: "nota" }, a.m.join(", ")) : "", M.recusado(estado, id) ? el("div", { class: "nota" }, "Escondido") : "",
+      el("button", { onclick: () => { mudar((e) => { delete e.av[id]; }); desenharAjustes(); } }, "Apagar nota"))) : el("p", { class: "nota" }, "Suas notas para vídeos e questões aparecem aqui."));
+  return d;
+}
+// Aula que só existe na conta (pedida ao Claude) vai com os próprios dados no endereço, porque a versão web não a conhece.
+let fixos = new Set();
+const idYT = (v) => v.url.split("v=")[1]?.slice(0, 11) || "";
+const naWeb = (v, s) => `${config.versaoWeb}#` + new URLSearchParams({ v: v.id, ...(s != null ? { t: s } : {}), ...(fixos.has(v.id) ? {} : { yt: idYT(v), n: v.titulo, a: v.t }) });
 let yt = null;
 const carregarYT = () => yt ??= new Promise((ok, no) => { window.onYouTubeIframeAPIReady = () => ok(window.YT); const s = el("script", { src: "https://www.youtube.com/iframe_api" }); s.onerror = () => { yt = null; no(); }; document.head.append(s); });
 function cartaoPronto(v) {
   const corte = () => estado.cortes?.[v.id] || (v.inicio != null || v.fim != null ? [v.inicio || 0, v.fim ?? null] : null);
-  const url = () => { const c = corte(); return v.url + (c?.[0] ? `&t=${c[0]}s` : ""); };
+  const url = () => { const c = corte(); return WEB ? v.url + (c?.[0] ? `&t=${c[0]}s` : "") : naWeb(v); };
   const info = el("p", { class: "tr" }), contar = () => { const c = corte(); const meu = estado.cortes?.[v.id]; info.textContent = c ? `Trecho${!meu && v.trecho ? `, ${v.trecho}` : ""}: ${mmss(c[0])}${c[1] ? " a " + mmss(c[1]) : " em diante"}` : `Aula inteira${v.duracao ? `, ${Math.max(1, Math.round(v.duracao / 60))} min` : ""}.`; };
-  const abrir = el("a", { class: "bt", href: url(), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, WEB ? "YouTube" : "Assistir no YouTube");
+  const abrir = el("a", { class: "bt", href: url(), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, WEB ? "Abrir no YouTube" : "Assistir");
   const ex = el("button", { onclick: () => praticar(v.t, v.id) }, "Exercício"), er = !WEB && el("button", { onclick: () => relatar(v) }, "Relatar erro");
   const textos = [el("h2", {}, v.titulo), v.canal && el("p", {}, v.canal + (v.idioma === "en" ? " · em inglês" : "")), v.novo ? el("p", {}, "Encontrada agora pelo Claude. O Professor ainda não conferiu.") : v.conferida ? el("p", { class: "tr" }, "Assunto conferido ", v.modo === "descricao" ? "na descrição do canal no YouTube" : ["em ", link("página do autor ou da instituição", v.base)]) : el("p", { class: "tr" }, "Conteúdo ainda não conferido: escolhida pelo título."), v.errata && el("p", { class: "tr" }, el("b", {}, "Correção do próprio autor: "), v.errata)];
   if (!WEB) {
     contar();
-    return el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, el("span", { class: "selo" }, "Aula no YouTube"), ...textos, info, ...outrasPartes(v)), el("div", { class: "pe" }, abrir, ex, er));
+    return el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, el("span", { class: "selo" }, "Toca na versão web"), ...textos, info, ...outrasPartes(v)), el("div", { class: "pe" }, abrir, ex, bNota(v), er));
   }
   const caixa = el("div", { class: "tela" }); let pl = null, pronto = false, querer = false;
   const p = { get tocando() { return pronto && pl.getPlayerState?.() === 1; }, parar() { querer = false; if (pronto) pl.pauseVideo(); }, pausar() { p.parar(); } };
   const som = el("button", { onclick: () => { somLigado = !somLigado; acertarSom(); } });
   const acertarSom = () => { som.textContent = somLigado ? "Desligar som" : "Ligar som"; if (pronto) somLigado ? pl.unMute() : pl.mute(); };
-  const tocar = (de, ate) => { const c = de != null ? [de, ate] : corte(); pl.loadVideoById({ videoId: v.url.split("v=")[1].slice(0, 11), startSeconds: c?.[0] || 0, ...(c?.[1] ? { endSeconds: c[1] } : {}) }); acertarSom(); };
+  let comeco = v.pular;
+  const tocar = (de = comeco, ate) => { comeco = null; const c = de != null ? [de, ate] : corte(); pl.loadVideoById({ videoId: v.url.split("v=")[1].slice(0, 11), startSeconds: c?.[0] || 0, ...(c?.[1] ? { endSeconds: c[1] } : {}) }); acertarSom(); };
   const marca = (i) => () => {
     if (!pronto) return; const s = Math.floor(pl.getCurrentTime()), c = [...(corte() || [0, null])]; c[i] = s;
     if (c[1] != null && c[1] <= c[0]) { if (i) return avisar("O fim precisa vir depois do início."); c[1] = null; }
@@ -237,7 +267,7 @@ function cartaoPronto(v) {
   };
   const n = el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, caixa, ...textos, info,
     ...outrasPartes(v, (s, f) => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; tocar(s, f); caixa.scrollIntoView({ block: "nearest" }); }),
-    el("details", { class: "partes" }, el("summary", {}, "Marcar meu trecho"), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui")))), el("div", { class: "pe" }, som, ex, abrir));
+    el("details", { class: "partes" }, el("summary", {}, "Mais opções"), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"), abrir))), el("div", { class: "pe" }, som, ex, bNota(v)));
   contar(); acertarSom();
   n.entrar = async () => {
     if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p;
@@ -262,7 +292,7 @@ function cartaoTrecho(c) {
   vd.addEventListener("timeupdate", () => { const l = (c.legendas || []).find((x) => vd.currentTime >= x[0] && vd.currentTime < x[1]); leg.textContent = l ? l[2] : c.resumo || ""; });
   vd.addEventListener("ended", () => marcarVisto(c)); acertar();
   const n = el("article", { class: "card trecho " + area(c.t) }, cabeca(c), el("div", { class: "palco" }, el("h2", {}, c.titulo), vd), leg,
-    el("div", { class: "pe" }, c.idioma !== "sem fala" && som, el("button", { onclick: () => { p.parar(); detalhes(n, c); } }, "Fontes"), el("button", { onclick: () => { p.parar(); praticar(c.t, c.id); } }, "Exercício")));
+    el("div", { class: "pe" }, c.idioma !== "sem fala" && som, el("button", { onclick: () => { p.parar(); detalhes(n, c); } }, "Fontes"), el("button", { onclick: () => { p.parar(); praticar(c.t, c.id); } }, "Exercício"), bNota(c)));
   n.entrar = () => { if (vista !== "videos") return; if (atual && atual !== p) atual.parar(); atual = p; acertar(); vd.play().catch(() => { vd.muted = true; vd.play().catch(() => {}); }); };
   n.sair = () => vd.pause();
   return n;
@@ -290,7 +320,7 @@ function cartaoQuestao(q, depois) {
       el("div", { class: "linha" }, depois && el("button", { class: "cheio", onclick: depois }, "Próxima"),
         c && el("button", { onclick: () => abrirVideo(c) }, "Ver o vídeo"),
         !WEB && el("button", { onclick: (ev) => explicar(q, i, ia, ev.currentTarget) }, "Explicar melhor"),
-        el("button", { onclick: () => relatar(q) }, "Relatar erro")), ia));
+        el("button", { onclick: () => relatar(q) }, "Relatar erro")), notas(q), ia));
   }
   cx.append(el("div", { class: "meta" }, el("span", {}, as(q.t).nome), el("span", {}, ["", "Fácil", "Média", "Difícil"][q.dif]), el("span", {}, origem), h && el("span", {}, h.ok ? "Você já acertou" : "Você errou antes")),
     ...(q.figura ? [el("img", { class: "fig", src: q.figura.arquivo, alt: q.figura.alt })] : []), el("p", { class: "en" }, q.enunciado), ...ops, res);
@@ -351,18 +381,19 @@ function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length,
 
 // ---------- Feed ----------
 const naTela = []; let nCartao = 0, vistosT = "";
-const serve = (x) => !x.url || (x.ok && (M.P.pesoLonga > 0 || !longa(x)));
+const serve = (x) => !M.recusado(estado, x.id) && (!x.url || (x.ok && (M.P.pesoLonga > 0 || !longa(x))));
+const noFeed = (x) => serve(x) && (WEB || !x.url || M.P.youtubeNoClaude);
 // Vídeo de verdade antes de slide: trecho aberto, depois YouTube com trecho marcado, aula inteira e por fim o slide narrado.
-const gosto = (x) => 0.001 + (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (longa(x) ? M.P.pesoLonga / 100 : 1) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
+const gosto = (x) => (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (longa(x) ? M.P.pesoLonga / 100 : 1) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
 function escolherVideo() {
   const agora = Date.now();
-  const abertos = assuntos.filter((a) => M.aberto(estado, a) && [...cenas, ...trechos, ...videos].some((x) => serve(x) && x.t === a.id));
+  const abertos = assuntos.filter((a) => M.aberto(estado, a) && [...cenas, ...trechos, ...videos].some((x) => noFeed(x) && x.t === a.id));
   for (let k = 0; k < 12; k++) {
     const a = M.escolherAssunto(estado, abertos, agora, vistosT); if (!a) return null;
-    const l = [...cenas, ...trechos, ...videos].filter((x) => serve(x) && x.t === a.id && !naTela.slice(-8).includes(x.id));
+    const l = [...cenas, ...trechos, ...videos].filter((x) => noFeed(x) && x.t === a.id && !naTela.slice(-8).includes(x.id));
     const novos = l.filter((x) => !estado.v_[x.id] && !naTela.includes(x.id)), base = novos.length ? novos : k > 6 ? l : [];
     if (!base.length) continue; // prefere o que ainda não foi visto
-    vistosT = a.id; return M.sortear(base, base.map(gosto));
+    vistosT = a.id; return M.sortear(base, base.map((x) => 0.001 + gosto(x) * M.agrado(estado, x)));
   }
   return null;
 }
@@ -372,6 +403,7 @@ function novoCartao() {
     const q = proximaQuestao();
     if (q) return el("article", { class: "card cq" }, el("div", { class: "topo " + area(q.t) }, "Exercício rápido"), el("div", { class: "rol" }, cartaoQuestao(q, () => $("#feed").scrollBy({ top: $("#feed").clientHeight, behavior: "smooth" }))));
   }
+  if (!WEB && nCartao === 2 && !M.P.youtubeNoClaude) return el("article", { class: "card pronto eng" }, el("div", { class: "topo" }, "Aulas em vídeo"), el("div", { class: "palco" }, el("h2", {}, `${videos.filter(serve).length} aulas tocam dentro da versão web`), el("p", {}, "O Claude não permite o player do YouTube nesta tela. Na versão web, cada trecho começa sozinho quando você passa para ele.")), el("div", { class: "pe" }, el("a", { class: "bt", href: config.versaoWeb, target: "_blank", rel: "noopener" }, "Abrir a versão web")));
   if (!x) return null;
   naTela.push(x.id); return cartaoDe(x);
 }
@@ -443,12 +475,13 @@ function desenharAjustes() {
       el("button", { onclick: () => { for (const i of g.itens) delete escolhas[i.id]; escolher(g.itens[0].id, undefined); desenharAjustes(); avisar(`${g.grupo}: valores padrão de volta.`); } }, "Voltar ao padrão"));
     d.open = abertosAntes.has(g.grupo); return d;
   });
-  $("#aj").replaceChildren(prop, ...blocos, levar());
+  const mn = minhasNotas(); mn.open = abertosAntes.has("notas");
+  $("#aj").replaceChildren(prop, mn, ...blocos, levar());
 }
 function levar() {
   const cx = el("textarea", { id: "cod", rows: 3, placeholder: "Cole aqui o código copiado na outra versão", "aria-label": "Código do progresso" });
   return el("details", { class: "prop" }, el("summary", {}, "Levar progresso para a outra versão"), el("p", { class: "nota" }, "O código junta as respostas dos dois lados, sem apagar nada."),
-    el("button", { onclick: async () => { const { log, v_, t, cortes } = estado, c = JSON.stringify({ log, v_, t, cortes }); try { await navigator.clipboard.writeText(c); avisar("Código copiado."); } catch { cx.value = c; cx.select(); avisar("Copie o texto da caixa."); } } }, "Copiar código"), cx,
+    el("button", { onclick: async () => { const { log, v_, t, cortes, av } = estado, c = JSON.stringify({ log, v_, t, cortes, av }); try { await navigator.clipboard.writeText(c); avisar("Código copiado."); } catch { cx.value = c; cx.select(); avisar("Copie o texto da caixa."); } } }, "Copiar código"), cx,
     el("button", { onclick: () => { let d; try { d = JSON.parse(cx.value); if (!Array.isArray(d.log)) throw 0; } catch { return avisar("Este código não é válido."); } let n = 0; mudar((e) => { n = M.juntar(e, d, questoes); }); avisar(`${n} respostas novas juntadas.`); } }, "Juntar progresso"));
 }
 async function avaliar(alvo, b) {
@@ -547,22 +580,24 @@ function redesenhar() {
   selo(); if (vista === "assuntos") desenharAssuntos(); if (vista === "ajustes") desenharAjustes(); if (vista === "exercicios" && !$("#ex .q")) exInicio();
   if (!somLigado && $("#feed").scrollTop < 5 && !$("#feed .res") && vista === "videos") { atual?.parar(); $("#feed").replaceChildren(); naTela.length = 0; nCartao = 0; encher(4); }
 }
-addEventListener("hashchange", () => mostrar(daHash()));
+// Endereço #v=aula&t=segundo abre direto naquela aula.
+function porLink() { const p = new URLSearchParams(location.hash.slice(1)), yt = p.get("yt"), v = videos.find((x) => x.id === p.get("v") && x.ok) || (/^[\w-]{11}$/.test(yt || "") && ids.has(p.get("a")) ? { id: p.get("v"), t: p.get("a"), titulo: (p.get("n") || "Aula").slice(0, 120), url: "https://www.youtube.com/watch?v=" + yt, novo: true, ok: true } : null); if (!v) return; const s = parseInt(p.get("t")); abrirVideo({ ...v, ...(s >= 0 ? { pular: s } : {}) }); }
+addEventListener("hashchange", () => { if (/^#v=/.test(location.hash)) porLink(); else mostrar(daHash()); });
 $("nav").addEventListener("click", (e) => { const a = e.target.closest("a"); if (a) { e.preventDefault(); ir(a.getAttribute("href").slice(1)); } });
 $("#fped").addEventListener("submit", pedir);
 $("#feed").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && e.target === $("#feed")) { e.preventDefault(); $("#feed").scrollBy({ top: d * $("#feed").clientHeight, behavior: "smooth" }); } });
 
 async function iniciar(antes) {
   const ler = (f) => fetch(f + ".json").then((r) => { if (!r.ok) throw Error(f); return r.json(); });
-  try { [assuntos, cenas, questoes, videos, trechos, grupos] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes"].map(ler)); }
+  try { [assuntos, cenas, questoes, videos, trechos, grupos, config] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config"].map(ler)); }
   catch { $("#feed").append(el("p", { style: "color:#fff;padding:24px" }, "Não consegui carregar o conteúdo. Feche e abra o aplicativo.")); return; }
-  ids = new Set(assuntos.map((a) => a.id));
+  ids = new Set(assuntos.map((a) => a.id)); fixos = new Set(videos.map((v) => v.id));
   try { escolhas = JSON.parse(localStorage.getItem("aprender-ajustes") || "{}") || {}; } catch {}
   M.ajustar(grupos, escolhas);
   listarAssuntos(); $("#pa").addEventListener("change", () => { $("#po").hidden = $("#pa").value !== OUTRO; });
   if (antes?.pt) { $("#pt").value = antes.pt; $("#pa").value = antes.pa; }
   if (WEB) { document.body.classList.add("web"); try { const s = localStorage.getItem("aprender"); if (s) estado = normal(JSON.parse(s)); } catch {} $("#fped").hidden = true; $("#pweb").hidden = false; }
-  encher(4); mostrar(daHash()); desenharEquipe([]); ligarBanco();
+  const veio = /^#v=/.test(location.hash); encher(4); mostrar(daHash()); desenharEquipe([]); if (veio) porLink(); ligarBanco();
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pt: $("#pt").value, pa: $("#pa").value }));
