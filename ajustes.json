@@ -1,74 +1,759 @@
 [
-{"grupo":"Aparência","itens":[
- {"id":"visual","nome":"Visual","tipo":"escolha","padrao":"noite","opcoes":[["noite","Cinema"],["vivo","Cores vivas"],["caderno","Caderno"]]},
- {"id":"tamanho","nome":"Tamanho das letras e dos botões","tipo":"numero","padrao":110,"min":90,"max":130,"passo":5,"un":"%"},
- {"id":"legenda","nome":"Texto da narração nos slides","tipo":"escolha","padrao":"semsom","opcoes":[["semsom","Só com o som desligado"],["sempre","Sempre"],["nunca","Nunca"]]}]},
-{"grupo":"Rascunho","itens":[
- {"id":"rascunho","nome":"Mostrar o botão de rascunho nas questões","tipo":"liga","padrao":true},
- {"id":"papel","nome":"Papel","tipo":"escolha","padrao":"quadriculado","opcoes":[["quadriculado","Quadriculado"],["pautado","Pautado"],["liso","Liso"]]},
- {"id":"grossura","nome":"Grossura da caneta","tipo":"numero","padrao":2.5,"min":1,"max":10,"passo":0.5,"un":""},
- {"id":"soCaneta","nome":"Escrever só com caneta de toque","tipo":"liga","padrao":false,"nota":"O dedo passa a mover a folha. Isso já acontece sozinho depois do primeiro traço com caneta."},
- {"id":"alturaRascunho","nome":"Altura da folha","tipo":"numero","padrao":55,"min":25,"max":88,"passo":1,"un":"%"},
- {"id":"rascunhosGuardados","nome":"Rascunhos guardados neste aparelho","tipo":"numero","padrao":30,"min":0,"max":60,"passo":5,"un":""}]},
-{"grupo":"Lembretes","onde":"claude","itens":[
- {"id":"lembrete","nome":"Lembrar de estudar","tipo":"liga","padrao":true},
- {"id":"lembreteHoras","nome":"Intervalo entre lembretes","tipo":"numero","padrao":6,"min":1,"max":24,"passo":1,"un":"horas"},
- {"id":"lembreteInicio","nome":"Primeiro lembrete do dia","tipo":"numero","padrao":7,"min":0,"max":23,"passo":1,"un":"h"},
- {"id":"lembreteDestino","nome":"O lembrete abre","tipo":"escolha","padrao":"web","opcoes":[["web","Exercícios na versão web"],["claude","Aplicativo no Claude"]]},
- {"id":"avisarVideos","nome":"Avisar quando houver vídeos novos","tipo":"liga","padrao":true},
- {"id":"silencio","nome":"Não avisar durante a noite","tipo":"liga","padrao":false},
- {"id":"silencioDe","nome":"Silêncio começa às","tipo":"numero","padrao":22,"min":0,"max":23,"passo":1,"un":"h"},
- {"id":"silencioAte","nome":"Silêncio termina às","tipo":"numero","padrao":7,"min":0,"max":23,"passo":1,"un":"h"}]},
-{"grupo":"Geração automática","onde":"claude","itens":[
- {"id":"gerar","nome":"Criar conteúdo automaticamente","tipo":"liga","padrao":false},
- {"id":"gerarQuando","nome":"Qual limite acompanhar","tipo":"escolha","padrao":"semana","opcoes":[["semana","Semanal"],["sessao","De 5 horas"],["ambos","Os dois"]]},
- {"id":"semanaDia","nome":"Dia em que o limite semanal reinicia","tipo":"escolha","padrao":"","opcoes":[["","Não informado"],["0","Domingo"],["1","Segunda"],["2","Terça"],["3","Quarta"],["4","Quinta"],["5","Sexta"],["6","Sábado"]]},
- {"id":"semanaHora","nome":"Hora em que o limite semanal reinicia","tipo":"numero","padrao":12,"min":0,"max":23,"passo":1,"un":"h"},
- {"id":"gerarAntes","nome":"Limite semanal: começar quanto tempo antes de reiniciar","tipo":"numero","padrao":60,"min":15,"max":720,"passo":15,"un":"min"},
- {"id":"gerarDepois","nome":"Limite de 5 horas: começar quanto tempo depois de reiniciar","tipo":"numero","padrao":10,"min":5,"max":240,"passo":5,"un":"min"},
- {"id":"gerarVideos","nome":"Máximo de vídeos por vez","tipo":"numero","padrao":8,"min":0,"max":30,"passo":1,"un":""},
- {"id":"alternativaSegundos","nome":"Duração da versão alternativa","tipo":"numero","padrao":240,"min":40,"max":420,"passo":10,"un":"s"},
- {"id":"parcelaAlternativa","nome":"Parte dos vídeos novos que é versão alternativa de uma aula","tipo":"numero","padrao":20,"min":0,"max":100,"passo":5,"un":"%"},
- {"id":"gerarQuestoes","nome":"Máximo de questões por vez","tipo":"numero","padrao":24,"min":0,"max":60,"passo":1,"un":""}]},
-{"grupo":"YouTube","onde":"claude","itens":[
- {"id":"youtubeNoClaude","nome":"Mostrar as aulas do YouTube no feed desta versão","tipo":"liga","padrao":false,"nota":"Elas tocam dentro do aplicativo só na versão web. Aqui apareceriam como link."}]},
-{"grupo":"Feed","itens":[
- {"id":"versao","nome":"Aula com duas versões começa pela","tipo":"escolha","padrao":"alternativo","opcoes":[["alternativo","Alternativa, feita pelo Claude"],["original","Original"],["alternar","Uma de cada vez"]],"nota":"No cartão você troca de versão quando quiser."},
- {"id":"som","nome":"Som ligado","tipo":"liga","padrao":false,"nota":"Muda sozinho quando você liga ou desliga o som em um vídeo."},
- {"id":"sumirControles","nome":"Botões somem do vídeo depois de (0 deixa sempre)","tipo":"numero","padrao":3,"min":0,"max":15,"passo":1,"un":"s","nota":"Vale para os vídeos do aplicativo. Toque no vídeo para ver os botões. Nas aulas do YouTube eles ficam fora da imagem."},
- {"id":"velocidade","nome":"Velocidade dos vídeos e do áudio","tipo":"numero","padrao":1,"min":0.5,"max":2,"passo":0.25,"un":"x","nota":"Também muda no próprio vídeo."},
- {"id":"fimTrecho","nome":"Quando o trecho de uma aula termina","tipo":"escolha","padrao":"parar","opcoes":[["parar","Parar e oferecer o resto"],["continuar","Seguir com a aula"]]},
- {"id":"problemaLetras","nome":"Tamanho máximo do texto em Descreva seu problema","tipo":"numero","padrao":600,"min":100,"max":1000,"passo":100,"un":"letras"},
- {"id":"exercicioACada","nome":"Um exercício a cada","tipo":"numero","padrao":3,"min":2,"max":20,"passo":1,"un":"cartões"},
- {"id":"pesoProvas","nome":"Seguir o que mais cai nas provas","tipo":"numero","padrao":50,"min":0,"max":100,"passo":10,"un":"%"},
- {"id":"pesoNotas","nome":"Quanto minhas avaliações mudam o que aparece","tipo":"numero","padrao":60,"min":0,"max":100,"passo":10,"un":"%"},
- {"id":"notaEsconde","nome":"Esconder o que recebeu nota até (0 não esconde)","tipo":"numero","padrao":1,"min":0,"max":3,"passo":1,"un":"estrela(s)"},
- {"id":"pesoTrecho","nome":"Preferência por trechos de vídeo","tipo":"numero","padrao":6,"min":0,"max":10,"passo":0.5,"un":""},
- {"id":"pesoYoutube","nome":"Preferência por aulas do YouTube","tipo":"numero","padrao":3,"min":0,"max":10,"passo":0.5,"un":""},
- {"id":"aulaLonga","nome":"Aula sem trecho é longa a partir de","tipo":"numero","padrao":15,"min":3,"max":120,"passo":1,"un":"min"},
- {"id":"pesoLonga","nome":"Frequência das aulas longas sem trecho marcado (0 esconde)","tipo":"numero","padrao":0,"min":0,"max":100,"passo":5,"un":"%"},
- {"id":"pesoSlide","nome":"Preferência por slides narrados","tipo":"numero","padrao":1,"min":0,"max":10,"passo":0.5,"un":""},
- {"id":"velocidadeVoz","nome":"Velocidade da narração","tipo":"numero","padrao":1.1,"min":0.7,"max":2,"passo":0.1,"un":"x"}]},
-{"grupo":"Exercícios","itens":[
- {"id":"metaDia","nome":"Meta de respostas por dia (0 esconde)","tipo":"numero","padrao":20,"min":0,"max":200,"passo":5,"un":""},
- {"id":"listaRever","nome":"Assuntos na lista de revisão","tipo":"numero","padrao":5,"min":1,"max":30,"passo":1,"un":""},
- {"id":"esperaToque","nome":"Ignorar toques logo que a questão aparece","tipo":"numero","padrao":400,"min":0,"max":2000,"passo":100,"un":"ms"},
- {"id":"faceis","nome":"Questões fáceis","tipo":"numero","padrao":58,"min":10,"max":90,"passo":1,"un":"%"},
- {"id":"medias","nome":"Questões médias","tipo":"numero","padrao":30,"min":5,"max":80,"passo":1,"un":"%","nota":"O restante são difíceis. A parte difícil cresce com a sua proficiência."},
- {"id":"testeQuestoes","nome":"Questões no teste para pular assunto","tipo":"numero","padrao":5,"min":3,"max":15,"passo":1,"un":""},
- {"id":"testeAcertos","nome":"Acertos para passar no teste","tipo":"numero","padrao":80,"min":50,"max":100,"passo":5,"un":"%"}]},
-{"grupo":"Progressão e revisão","itens":[
- {"id":"abre","nome":"Proficiência para liberar o próximo assunto","tipo":"numero","padrao":50,"min":10,"max":95,"passo":5,"un":"%"},
- {"id":"minResp","nome":"Questões antes de liberar o próximo","tipo":"numero","padrao":6,"min":1,"max":40,"passo":1,"un":""},
- {"id":"revisaoDias","nome":"Primeira revisão depois de","tipo":"numero","padrao":3,"min":1,"max":30,"passo":1,"un":"dias"},
- {"id":"revisaoVezes","nome":"Cada acerto multiplica o intervalo por","tipo":"numero","padrao":2,"min":1.1,"max":4,"passo":0.1,"un":""},
- {"id":"revisaoMax","nome":"Intervalo máximo de revisão","tipo":"numero","padrao":180,"min":7,"max":365,"passo":1,"un":"dias"},
- {"id":"repetirDias","nome":"A mesma questão volta a contar depois de","tipo":"numero","padrao":3,"min":1,"max":30,"passo":1,"un":"dias"}]},
-{"grupo":"Peso das respostas","avancado":true,"itens":[
- {"id":"ganho1","nome":"Ganho ao acertar uma fácil","tipo":"numero","padrao":12,"min":1,"max":60,"passo":1,"un":"%"},
- {"id":"ganho2","nome":"Ganho ao acertar uma média","tipo":"numero","padrao":20,"min":1,"max":60,"passo":1,"un":"%"},
- {"id":"ganho3","nome":"Ganho ao acertar uma difícil","tipo":"numero","padrao":28,"min":1,"max":60,"passo":1,"un":"%"},
- {"id":"perda1","nome":"Perda ao errar uma fácil","tipo":"numero","padrao":30,"min":0,"max":80,"passo":1,"un":"%"},
- {"id":"perda2","nome":"Perda ao errar uma média","tipo":"numero","padrao":20,"min":0,"max":80,"passo":1,"un":"%"},
- {"id":"perda3","nome":"Perda ao errar uma difícil","tipo":"numero","padrao":12,"min":0,"max":80,"passo":1,"un":"%"}]}
+ {
+  "grupo": "Aparência",
+  "itens": [
+   {
+    "id": "visual",
+    "nome": "Visual",
+    "tipo": "escolha",
+    "padrao": "noite",
+    "opcoes": [
+     [
+      "noite",
+      "Cinema"
+     ],
+     [
+      "vivo",
+      "Cores vivas"
+     ],
+     [
+      "caderno",
+      "Caderno"
+     ]
+    ]
+   },
+   {
+    "id": "tamanho",
+    "nome": "Tamanho das letras e dos botões",
+    "tipo": "numero",
+    "padrao": 110,
+    "min": 90,
+    "max": 130,
+    "passo": 5,
+    "un": "%"
+   },
+   {
+    "id": "legenda",
+    "nome": "Texto da narração nos slides",
+    "tipo": "escolha",
+    "padrao": "semsom",
+    "opcoes": [
+     [
+      "semsom",
+      "Só com o som desligado"
+     ],
+     [
+      "sempre",
+      "Sempre"
+     ],
+     [
+      "nunca",
+      "Nunca"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "grupo": "Rascunho",
+  "itens": [
+   {
+    "id": "rascunho",
+    "nome": "Mostrar o botão de rascunho nas questões",
+    "tipo": "liga",
+    "padrao": true
+   },
+   {
+    "id": "papel",
+    "nome": "Papel",
+    "tipo": "escolha",
+    "padrao": "quadriculado",
+    "opcoes": [
+     [
+      "quadriculado",
+      "Quadriculado"
+     ],
+     [
+      "pautado",
+      "Pautado"
+     ],
+     [
+      "liso",
+      "Liso"
+     ]
+    ]
+   },
+   {
+    "id": "grossura",
+    "nome": "Grossura da caneta",
+    "tipo": "numero",
+    "padrao": 2.5,
+    "min": 1,
+    "max": 10,
+    "passo": 0.5,
+    "un": ""
+   },
+   {
+    "id": "soCaneta",
+    "nome": "Escrever só com caneta de toque",
+    "tipo": "liga",
+    "padrao": false,
+    "nota": "O dedo passa a mover a folha. Isso já acontece sozinho depois do primeiro traço com caneta."
+   },
+   {
+    "id": "alturaRascunho",
+    "nome": "Altura da folha",
+    "tipo": "numero",
+    "padrao": 55,
+    "min": 25,
+    "max": 88,
+    "passo": 1,
+    "un": "%"
+   },
+   {
+    "id": "rascunhosGuardados",
+    "nome": "Rascunhos guardados neste aparelho",
+    "tipo": "numero",
+    "padrao": 30,
+    "min": 0,
+    "max": 60,
+    "passo": 5,
+    "un": ""
+   }
+  ]
+ },
+ {
+  "grupo": "Lembretes",
+  "onde": "claude",
+  "itens": [
+   {
+    "id": "lembrete",
+    "nome": "Lembrar de estudar",
+    "tipo": "liga",
+    "padrao": true
+   },
+   {
+    "id": "lembreteHoras",
+    "nome": "Intervalo entre lembretes",
+    "tipo": "numero",
+    "padrao": 6,
+    "min": 1,
+    "max": 24,
+    "passo": 1,
+    "un": "horas"
+   },
+   {
+    "id": "lembreteInicio",
+    "nome": "Primeiro lembrete do dia",
+    "tipo": "numero",
+    "padrao": 7,
+    "min": 0,
+    "max": 23,
+    "passo": 1,
+    "un": "h"
+   },
+   {
+    "id": "lembreteDestino",
+    "nome": "O lembrete abre",
+    "tipo": "escolha",
+    "padrao": "web",
+    "opcoes": [
+     [
+      "web",
+      "Exercícios na versão web"
+     ],
+     [
+      "claude",
+      "Aplicativo no Claude"
+     ]
+    ]
+   },
+   {
+    "id": "avisarVideos",
+    "nome": "Avisar quando houver vídeos novos",
+    "tipo": "liga",
+    "padrao": true
+   },
+   {
+    "id": "silencio",
+    "nome": "Não avisar durante a noite",
+    "tipo": "liga",
+    "padrao": false
+   },
+   {
+    "id": "silencioDe",
+    "nome": "Silêncio começa às",
+    "tipo": "numero",
+    "padrao": 22,
+    "min": 0,
+    "max": 23,
+    "passo": 1,
+    "un": "h"
+   },
+   {
+    "id": "silencioAte",
+    "nome": "Silêncio termina às",
+    "tipo": "numero",
+    "padrao": 7,
+    "min": 0,
+    "max": 23,
+    "passo": 1,
+    "un": "h"
+   }
+  ]
+ },
+ {
+  "grupo": "Geração automática",
+  "onde": "claude",
+  "itens": [
+   {
+    "id": "gerar",
+    "nome": "Criar conteúdo automaticamente",
+    "tipo": "liga",
+    "padrao": false
+   },
+   {
+    "id": "gerarQuando",
+    "nome": "Qual limite acompanhar",
+    "tipo": "escolha",
+    "padrao": "semana",
+    "opcoes": [
+     [
+      "semana",
+      "Semanal"
+     ],
+     [
+      "sessao",
+      "De 5 horas"
+     ],
+     [
+      "ambos",
+      "Os dois"
+     ]
+    ]
+   },
+   {
+    "id": "semanaDia",
+    "nome": "Dia em que o limite semanal reinicia",
+    "tipo": "escolha",
+    "padrao": "",
+    "opcoes": [
+     [
+      "",
+      "Não informado"
+     ],
+     [
+      "0",
+      "Domingo"
+     ],
+     [
+      "1",
+      "Segunda"
+     ],
+     [
+      "2",
+      "Terça"
+     ],
+     [
+      "3",
+      "Quarta"
+     ],
+     [
+      "4",
+      "Quinta"
+     ],
+     [
+      "5",
+      "Sexta"
+     ],
+     [
+      "6",
+      "Sábado"
+     ]
+    ]
+   },
+   {
+    "id": "semanaHora",
+    "nome": "Hora em que o limite semanal reinicia",
+    "tipo": "numero",
+    "padrao": 12,
+    "min": 0,
+    "max": 23,
+    "passo": 1,
+    "un": "h"
+   },
+   {
+    "id": "gerarAntes",
+    "nome": "Limite semanal: começar quanto tempo antes de reiniciar",
+    "tipo": "numero",
+    "padrao": 60,
+    "min": 15,
+    "max": 720,
+    "passo": 15,
+    "un": "min"
+   },
+   {
+    "id": "gerarDepois",
+    "nome": "Limite de 5 horas: começar quanto tempo depois de reiniciar",
+    "tipo": "numero",
+    "padrao": 10,
+    "min": 5,
+    "max": 240,
+    "passo": 5,
+    "un": "min"
+   },
+   {
+    "id": "gerarVideos",
+    "nome": "Máximo de vídeos por vez",
+    "tipo": "numero",
+    "padrao": 8,
+    "min": 0,
+    "max": 30,
+    "passo": 1,
+    "un": ""
+   },
+   {
+    "id": "alternativaSegundos",
+    "nome": "Duração da versão alternativa",
+    "tipo": "numero",
+    "padrao": 240,
+    "min": 40,
+    "max": 420,
+    "passo": 10,
+    "un": "s"
+   },
+   {
+    "id": "parcelaAlternativa",
+    "nome": "Parte dos vídeos novos que é versão alternativa de uma aula",
+    "tipo": "numero",
+    "padrao": 20,
+    "min": 0,
+    "max": 100,
+    "passo": 5,
+    "un": "%"
+   },
+   {
+    "id": "gerarQuestoes",
+    "nome": "Máximo de questões por vez",
+    "tipo": "numero",
+    "padrao": 24,
+    "min": 0,
+    "max": 60,
+    "passo": 1,
+    "un": ""
+   }
+  ]
+ },
+ {
+  "grupo": "YouTube",
+  "onde": "claude",
+  "itens": [
+   {
+    "id": "youtubeNoClaude",
+    "nome": "Mostrar as aulas do YouTube no feed desta versão",
+    "tipo": "liga",
+    "padrao": false,
+    "nota": "Elas tocam dentro do aplicativo só na versão web. Aqui apareceriam como link."
+   }
+  ]
+ },
+ {
+  "grupo": "Feed",
+  "itens": [
+   {
+    "id": "versao",
+    "nome": "Aula com duas versões começa pela",
+    "tipo": "escolha",
+    "padrao": "alternativo",
+    "opcoes": [
+     [
+      "alternativo",
+      "Alternativa, feita pelo Claude"
+     ],
+     [
+      "original",
+      "Original"
+     ],
+     [
+      "alternar",
+      "Uma de cada vez"
+     ]
+    ],
+    "nota": "No cartão você troca de versão quando quiser."
+   },
+   {
+    "id": "som",
+    "nome": "Som ligado",
+    "tipo": "liga",
+    "padrao": false,
+    "nota": "Muda sozinho quando você liga ou desliga o som em um vídeo."
+   },
+   {
+    "id": "sumirControles",
+    "nome": "Botões somem do vídeo depois de (0 deixa sempre)",
+    "tipo": "numero",
+    "padrao": 3,
+    "min": 0,
+    "max": 15,
+    "passo": 1,
+    "un": "s",
+    "nota": "Vale para os vídeos do aplicativo. Toque no vídeo para ver os botões. Nas aulas do YouTube eles ficam fora da imagem."
+   },
+   {
+    "id": "velocidade",
+    "nome": "Velocidade dos vídeos e do áudio",
+    "tipo": "numero",
+    "padrao": 1,
+    "min": 0.5,
+    "max": 2,
+    "passo": 0.25,
+    "un": "x",
+    "nota": "Também muda no próprio vídeo."
+   },
+   {
+    "id": "fimTrecho",
+    "nome": "Quando o trecho de uma aula termina",
+    "tipo": "escolha",
+    "padrao": "parar",
+    "opcoes": [
+     [
+      "parar",
+      "Parar e oferecer o resto"
+     ],
+     [
+      "continuar",
+      "Seguir com a aula"
+     ]
+    ]
+   },
+   {
+    "id": "problemaLetras",
+    "nome": "Tamanho máximo do texto em Descreva seu problema",
+    "tipo": "numero",
+    "padrao": 600,
+    "min": 100,
+    "max": 1000,
+    "passo": 100,
+    "un": "letras"
+   },
+   {
+    "id": "exercicioACada",
+    "nome": "Um exercício a cada",
+    "tipo": "numero",
+    "padrao": 3,
+    "min": 2,
+    "max": 20,
+    "passo": 1,
+    "un": "cartões"
+   },
+   {
+    "id": "pesoProvas",
+    "nome": "Seguir o que mais cai nas provas",
+    "tipo": "numero",
+    "padrao": 50,
+    "min": 0,
+    "max": 100,
+    "passo": 10,
+    "un": "%"
+   },
+   {
+    "id": "pesoNotas",
+    "nome": "Quanto minhas avaliações mudam o que aparece",
+    "tipo": "numero",
+    "padrao": 60,
+    "min": 0,
+    "max": 100,
+    "passo": 10,
+    "un": "%"
+   },
+   {
+    "id": "notaEsconde",
+    "nome": "Esconder o que recebeu nota até (0 não esconde)",
+    "tipo": "numero",
+    "padrao": 1,
+    "min": 0,
+    "max": 3,
+    "passo": 1,
+    "un": "estrela(s)"
+   },
+   {
+    "id": "pesoTrecho",
+    "nome": "Preferência por trechos de vídeo",
+    "tipo": "numero",
+    "padrao": 6,
+    "min": 0,
+    "max": 10,
+    "passo": 0.5,
+    "un": ""
+   },
+   {
+    "id": "pesoYoutube",
+    "nome": "Preferência por aulas do YouTube",
+    "tipo": "numero",
+    "padrao": 3,
+    "min": 0,
+    "max": 10,
+    "passo": 0.5,
+    "un": ""
+   },
+   {
+    "id": "aulaLonga",
+    "nome": "Aula sem trecho é longa a partir de",
+    "tipo": "numero",
+    "padrao": 15,
+    "min": 3,
+    "max": 120,
+    "passo": 1,
+    "un": "min"
+   },
+   {
+    "id": "pesoLonga",
+    "nome": "Frequência das aulas longas sem trecho marcado (0 esconde)",
+    "tipo": "numero",
+    "padrao": 0,
+    "min": 0,
+    "max": 100,
+    "passo": 5,
+    "un": "%"
+   },
+   {
+    "id": "pesoSlide",
+    "nome": "Preferência por slides narrados",
+    "tipo": "numero",
+    "padrao": 1,
+    "min": 0,
+    "max": 10,
+    "passo": 0.5,
+    "un": ""
+   },
+   {
+    "id": "velocidadeVoz",
+    "nome": "Velocidade da narração",
+    "tipo": "numero",
+    "padrao": 1.1,
+    "min": 0.7,
+    "max": 2,
+    "passo": 0.1,
+    "un": "x"
+   }
+  ]
+ },
+ {
+  "grupo": "Exercícios",
+  "itens": [
+   {
+    "id": "metaDia",
+    "nome": "Meta de respostas por dia (0 esconde)",
+    "tipo": "numero",
+    "padrao": 20,
+    "min": 0,
+    "max": 200,
+    "passo": 5,
+    "un": ""
+   },
+   {
+    "id": "rodada",
+    "nome": "Exercícios por rodada",
+    "tipo": "numero",
+    "padrao": 10,
+    "min": 3,
+    "max": 50,
+    "passo": 1,
+    "un": "",
+    "nota": "Vale para o botão Começar e a revisão. Exercícios de um assunto vão até acabarem."
+   },
+   {
+    "id": "listaRever",
+    "nome": "Assuntos na lista de revisão",
+    "tipo": "numero",
+    "padrao": 5,
+    "min": 1,
+    "max": 30,
+    "passo": 1,
+    "un": ""
+   },
+   {
+    "id": "esperaToque",
+    "nome": "Ignorar toques logo que a questão aparece",
+    "tipo": "numero",
+    "padrao": 400,
+    "min": 0,
+    "max": 2000,
+    "passo": 100,
+    "un": "ms"
+   },
+   {
+    "id": "faceis",
+    "nome": "Questões fáceis",
+    "tipo": "numero",
+    "padrao": 58,
+    "min": 10,
+    "max": 90,
+    "passo": 1,
+    "un": "%"
+   },
+   {
+    "id": "medias",
+    "nome": "Questões médias",
+    "tipo": "numero",
+    "padrao": 30,
+    "min": 5,
+    "max": 80,
+    "passo": 1,
+    "un": "%",
+    "nota": "O restante são difíceis. A parte difícil cresce com a sua proficiência."
+   },
+   {
+    "id": "testeQuestoes",
+    "nome": "Questões no teste para pular assunto",
+    "tipo": "numero",
+    "padrao": 5,
+    "min": 3,
+    "max": 15,
+    "passo": 1,
+    "un": ""
+   },
+   {
+    "id": "testeAcertos",
+    "nome": "Acertos para passar no teste",
+    "tipo": "numero",
+    "padrao": 80,
+    "min": 50,
+    "max": 100,
+    "passo": 5,
+    "un": "%"
+   }
+  ]
+ },
+ {
+  "grupo": "Progressão e revisão",
+  "itens": [
+   {
+    "id": "abre",
+    "nome": "Proficiência para liberar o próximo assunto",
+    "tipo": "numero",
+    "padrao": 50,
+    "min": 10,
+    "max": 95,
+    "passo": 5,
+    "un": "%"
+   },
+   {
+    "id": "minResp",
+    "nome": "Questões antes de liberar o próximo",
+    "tipo": "numero",
+    "padrao": 6,
+    "min": 1,
+    "max": 40,
+    "passo": 1,
+    "un": ""
+   },
+   {
+    "id": "revisaoDias",
+    "nome": "Primeira revisão depois de",
+    "tipo": "numero",
+    "padrao": 3,
+    "min": 1,
+    "max": 30,
+    "passo": 1,
+    "un": "dias"
+   },
+   {
+    "id": "revisaoVezes",
+    "nome": "Cada acerto multiplica o intervalo por",
+    "tipo": "numero",
+    "padrao": 2,
+    "min": 1.1,
+    "max": 4,
+    "passo": 0.1,
+    "un": ""
+   },
+   {
+    "id": "revisaoMax",
+    "nome": "Intervalo máximo de revisão",
+    "tipo": "numero",
+    "padrao": 180,
+    "min": 7,
+    "max": 365,
+    "passo": 1,
+    "un": "dias"
+   },
+   {
+    "id": "repetirDias",
+    "nome": "A mesma questão volta a contar depois de",
+    "tipo": "numero",
+    "padrao": 3,
+    "min": 1,
+    "max": 30,
+    "passo": 1,
+    "un": "dias"
+   }
+  ]
+ },
+ {
+  "grupo": "Peso das respostas",
+  "avancado": true,
+  "itens": [
+   {
+    "id": "ganho1",
+    "nome": "Ganho ao acertar uma fácil",
+    "tipo": "numero",
+    "padrao": 12,
+    "min": 1,
+    "max": 60,
+    "passo": 1,
+    "un": "%"
+   },
+   {
+    "id": "ganho2",
+    "nome": "Ganho ao acertar uma média",
+    "tipo": "numero",
+    "padrao": 20,
+    "min": 1,
+    "max": 60,
+    "passo": 1,
+    "un": "%"
+   },
+   {
+    "id": "ganho3",
+    "nome": "Ganho ao acertar uma difícil",
+    "tipo": "numero",
+    "padrao": 28,
+    "min": 1,
+    "max": 60,
+    "passo": 1,
+    "un": "%"
+   },
+   {
+    "id": "perda1",
+    "nome": "Perda ao errar uma fácil",
+    "tipo": "numero",
+    "padrao": 30,
+    "min": 0,
+    "max": 80,
+    "passo": 1,
+    "un": "%"
+   },
+   {
+    "id": "perda2",
+    "nome": "Perda ao errar uma média",
+    "tipo": "numero",
+    "padrao": 20,
+    "min": 0,
+    "max": 80,
+    "passo": 1,
+    "un": "%"
+   },
+   {
+    "id": "perda3",
+    "nome": "Perda ao errar uma difícil",
+    "tipo": "numero",
+    "padrao": 12,
+    "min": 0,
+    "max": 80,
+    "passo": 1,
+    "un": "%"
+   }
+  ]
+ }
 ]
