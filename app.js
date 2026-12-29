@@ -52,6 +52,11 @@ async function salvar() {
 // O aparelho guarda sempre; a conta recebe a junção dos dois lados. Sem internet, sobe na próxima vez.
 let nuvem = null, conta = null, tSubir, subindo = false, denovo = false, estadoNuvem = "Abrindo sua conta…";
 const mostrarNuvem = (t) => { estadoNuvem = t; const p = $("#nuvem"); if (p) p.replaceWith(blocoNuvem()); };
+// Depois de juntar, a aba aberta mostra os valores novos, sem interromper quem está digitando ou respondendo.
+function atualizarTela() {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
+  if (vista === "ajustes") desenharAjustes(); else if (vista === "assuntos") desenharAssuntos(); else if (vista === "exercicios" && $("#exa")) exInicio();
+}
 function subirLogo() { if (!conta) return; clearTimeout(tSubir); tSubir = setTimeout(sincronizar, 3000); }
 async function sincronizar() {
   if (!conta) return; if (subindo) { denovo = true; return; } subindo = true; clearTimeout(tSubir);
@@ -69,7 +74,7 @@ async function sincronizar() {
       if (ponte) { M.juntar(estado, ponte, questoes); M.liberar(estado, assuntos); guardarAqui(); }
       return { progresso: JSON.stringify(estado), ajustes: JSON.stringify({ em, conc: estado.conc, auto: estado.auto, valores: escolhas }), atualizado: Date.now() };
     });
-    selo(); mostrarNuvem("Salvo na sua conta às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".");
+    selo(); atualizarTela(); mostrarNuvem("Salvo na sua conta às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".");
   } catch (e) { mostrarNuvem(e?.code === "permission-denied" ? "Esta conta não tem acesso. Saia e entre com a conta autorizada nas regras." : "Sem conexão com a conta. Tudo está guardado neste aparelho e sobe depois."); }
   subindo = false; if (denovo) { denovo = false; subirLogo(); }
 }
@@ -308,15 +313,16 @@ function cartaoPronto(v) {
   const marca = (i) => () => {
     if (!pronto) return; const s = Math.floor(pl.getCurrentTime()), c = [...(corte() || [0, null])]; c[i] = s;
     if (c[1] != null && c[1] <= c[0]) { if (i) return avisar("O fim precisa vir depois do início."); c[1] = null; }
-    const t = Date.now(); mudar((e) => { (e.cortes ??= {})[v.id] = c; (e.cem ??= {})[v.id] = t; }); contar(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
+    const t = Date.now(); mudar((e) => { (e.cortes ??= {})[v.id] = c; (e.cem ??= {})[v.id] = t; }); volta.hidden = false; contar(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
   };
+  const volta = el("button", { hidden: !estado.cortes?.[v.id], onclick: () => { const t = Date.now(); mudar((e) => { delete e.cortes?.[v.id]; (e.cem ??= {})[v.id] = t; }); volta.hidden = true; contar(); abrir.href = url(); avisar("O trecho original voltou."); } }, "Voltar ao trecho original");
   const n = el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, caixa, ...textos, info,
     ...outrasPartes(v, (s, f) => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; tocar(s, f); caixa.scrollIntoView({ block: "nearest" }); }),
-    el("details", { class: "partes" }, el("summary", {}, "Mais opções"), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"), abrir))), el("div", { class: "pe" }, som, ex, bNota(v)));
+    el("details", { class: "partes" }, el("summary", {}, "Mais opções"), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"), volta, abrir))), el("div", { class: "pe" }, som, ex, bNota(v)));
   contar(); acertarSom();
   n.entrar = async () => {
     if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p;
-    if (pronto) { if (!p.tocando) pl.playVideo(); return; }
+    if (pronto) { if (pl.getPlayerState?.() === 0) tocar(); else if (!p.tocando) pl.playVideo(); return; }
     if (pl) return;
     try {
       const Y = await carregarYT(); if (!querer || pl) return;
@@ -350,6 +356,13 @@ async function relatar(x) {
 }
 
 // ---------- Exercícios ----------
+// A figura abre no tamanho original, com rolagem, ao toque.
+function figura(f) {
+  return el("button", { class: "amplia", "aria-label": "Ampliar figura: " + f.alt, onclick: () => {
+    const d = el("dialog", { class: "grande" }, el("button", { onclick: () => d.close() }, "Fechar"), el("div", { class: "rola", tabindex: "0" }, el("img", { src: f.arquivo, alt: f.alt })));
+    d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal();
+  } }, el("img", { class: "fig", src: f.arquivo, alt: "" }), el("span", { class: "nota" }, "Toque para ampliar"));
+}
 function cartaoQuestao(q, depois) {
   const cx = el("div", { class: "q" }), res = el("div", { "aria-live": "polite" }), h = estado.q[q.id];
   const origem = q.origem === "real" ? (q.adaptada ? "Questão real, texto adaptado" : "Questão real") : q.novo ? "Criada agora pelo Claude, sem revisão" : "Criada pelo Avaliador";
@@ -360,15 +373,16 @@ function cartaoQuestao(q, depois) {
     const agora = Date.now(); mudar((e) => { M.responder(e, q, certo, agora); novos = M.liberar(e, assuntos); });
     ops.forEach((b, k) => { b.disabled = true; if (k === q.certa) b.classList.add("s"); else if (k === i) b.classList.add("n"); });
     const ia = el("div", { class: "exp" }), c = cenas.find((x) => x.id === q.video) || trechos.find((x) => x.id === q.video) || videos.find((x) => x.id === q.video);
+    const doAssunto = [...cenas, ...trechos, ...videos].filter((x) => x.t === q.t && noFeed(x)).sort((x, y) => gosto(y) * M.agrado(estado, y) - gosto(x) * M.agrado(estado, x))[0];
     res.replaceChildren(el("div", { class: "res" }, el("strong", {}, certo ? "Certo" : `${i < 0 ? "Sem problema, este assunto vai voltar." : "Errado."} A resposta é ${"ABCDE"[q.certa]}.`), el("p", { class: "exp" }, q.explicacao), fontes([q.fonte]), q.figura && el("p", { class: "fonte" }, "Figura: Inep, sem alterações, ", link("CC BY-ND 3.0", "https://creativecommons.org/licenses/by-nd/3.0/deed.pt-br"), "."),
       novos.length > 0 && el("p", {}, el("b", {}, `Novo assunto liberado: ${novos.map((n) => n.nome).join(", ")}.`)),
       el("div", { class: "linha" }, depois && el("button", { class: "cheio", onclick: depois }, "Próxima"),
-        c && el("button", { onclick: () => abrirVideo(c) }, "Ver o vídeo"),
+        c ? el("button", { onclick: () => abrirVideo(c) }, "Ver o vídeo") : !certo && doAssunto && el("button", { onclick: () => abrirVideo(doAssunto) }, "Ver uma aula do assunto"),
         !WEB && el("button", { onclick: (ev) => explicar(q, i, ia, ev.currentTarget) }, "Explicar melhor"),
-        el("button", { onclick: () => relatar(q) }, "Relatar erro")), notas(q), ia));
+        !WEB && el("button", { onclick: () => relatar(q) }, "Relatar erro")), notas(q), ia));
   }
   cx.append(el("div", { class: "meta" }, el("span", {}, as(q.t).nome), el("span", {}, ["", "Fácil", "Média", "Difícil"][q.dif]), el("span", {}, origem), h && el("span", {}, h.ok ? "Você já acertou" : "Você errou antes")),
-    ...(q.figura ? [el("img", { class: "fig", src: q.figura.arquivo, alt: q.figura.alt })] : []), el("p", { class: "en" }, q.enunciado), ...ops, res);
+    ...(q.figura ? [figura(q.figura)] : []), el("p", { class: "en" }, q.enunciado), ...ops, res);
   return cx;
 }
 async function explicar(q, i, alvo, b) {
@@ -405,7 +419,7 @@ function teste(a) {
   const passo = () => {
     if (i === l.length) {
       const passou = ok >= precisa; if (passou) mudar((e) => { e.t[a.id] = { ...M.topico(e, a.id), aberto: true }; });
-      cx.replaceChildren(el("h2", {}, passou ? `${a.nome} liberado` : "Ainda não foi desta vez"), el("p", {}, `Você acertou ${ok} de ${l.length}. ${passou ? "" : "São precisos ${precisa} acertos. O aplicativo vai trazer o que faltou."}`), el("div", { class: "linha" }, passou && el("button", { class: "cheio", onclick: () => sessao(a.id) }, "Praticar agora"), el("button", { onclick: exInicio }, "Voltar"))); return;
+      cx.replaceChildren(el("h2", {}, passou ? `${a.nome} liberado` : "Ainda não foi desta vez"), el("p", {}, `Você acertou ${ok} de ${l.length}. ${passou ? "" : `São precisos ${precisa} acertos. O aplicativo vai trazer o que faltou.`}`), el("div", { class: "linha" }, passou && el("button", { class: "cheio", onclick: () => sessao(a.id) }, "Praticar agora"), el("button", { onclick: exInicio }, "Voltar"))); return;
     }
     const q = l[i++];
     cx.replaceChildren(el("p", {}, el("b", {}, `Teste para liberar ${a.nome}: ${i} de ${l.length}`)), cartaoQuestao(q, () => { if (estado.q[q.id]?.ok) ok++; passo(); })); $("#exercicios").scrollTop = 0;
@@ -471,7 +485,7 @@ function desenharAssuntos() {
       if (!questoes.some((q) => q.t === a.id)) { r.push(el("div", { class: "tp" }, el("div", {}, el("span", {}, a.nome), el("span", { class: "nota" }, [...cenas, ...trechos, ...videos].some((x) => serve(x) && x.t === a.id) ? "Só vídeos por enquanto" : "Em preparação")))); return r; }
       r.push(el("div", { class: "tp" }, el("div", {}, el("span", {}, a.nome), el("span", {}, !ab ? "Bloqueado" : t.n ? p + "%" : "Novo")),
         ab ? el("div", { class: "barra" }, el("i", { style: `width:${p}%` })) : el("div", {}, el("p", { class: "nota" }, `Libera com ${M.P.abre}% e ${M.P.minResp} questões em ${a.pre.map((x) => as(x).nome).join(" e ")}.`), el("button", { onclick: () => teste(a) }, "Já sei isso: fazer teste")),
-        ab && el("div", { class: "linha", style: "margin:8px 0 0" }, el("button", { onclick: () => praticar(a.id) }, "Praticar"), el("button", { onclick: () => { ir("pedir"); $("#pa").value = a.id; $("#pt").focus(); } }, "Pedir mais"),
+        ab && el("div", { class: "linha", style: "margin:8px 0 0" }, el("button", { onclick: () => praticar(a.id) }, "Praticar"), !WEB && el("button", { onclick: () => { ir("pedir"); $("#pa").value = a.id; $("#pt").focus(); } }, "Pedir mais"),
           M.vencido(t, agora) && el("span", { class: "nota", style: "align-self:center" }, "Hora de rever"))));
       return r;
     })];

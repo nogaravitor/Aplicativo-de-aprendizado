@@ -50,6 +50,9 @@
     return itens[itens.length - 1];
   }
 
+  // Registro das respostas: serve para juntar aparelhos sem contar duas vezes. Ao juntar, só se corta depois de ordenar.
+  const REGISTRO = 4000; let juntando = false;
+  const aparar = (e) => { if (e.log.length > REGISTRO) e.log.splice(0, e.log.length - REGISTRO); };
   function responder(e, q, certo, agora) {
     const t = { ...topico(e, q.t) }, ant = e.q[q.id];
     // Repetir a mesma questão antes do prazo não conta: mede memória, não domínio.
@@ -70,7 +73,7 @@
     e.t[q.t] = t;
     e.q[q.id] = ant?.ult > agora ? { ...ant, n: ant.n + 1 } : { n: (ant?.n || 0) + 1, ok: certo, ult: agora, val: f ? agora : base };
     e.log.push([agora, q.id, certo ? 1 : 0]);
-    if (e.log.length > 400) e.log.splice(0, e.log.length - 400);
+    if (!juntando) aparar(e);
     return t;
   }
   // Assunto liberado fica liberado, mesmo se a proficiência do anterior cair depois.
@@ -179,15 +182,19 @@
   // Junta o progresso de dois aparelhos refazendo, em ordem, as respostas que faltam.
   function juntar(e, outro, qs) {
     const tem = new Set(e.log.map((l) => l[0] + l[1])), por = new Map(qs.map((q) => [q.id, q]));
-    const corte0 = e.log.length >= 400 ? e.log[0][0] : 0; // o registro guarda 400 respostas; as mais antigas já foram contadas
+    const corte0 = e.log.length >= REGISTRO ? e.log[0][0] : 0; // mais antigas que o registro cheio já foram contadas
     const faltam = (outro.log || []).filter((l) => Array.isArray(l) && Number.isFinite(l[0]) && l[0] >= corte0 && por.has(l[1]) && !tem.has(l[0] + l[1])).sort((a, b) => a[0] - b[0]);
-    for (const [quando, id, ok] of faltam) responder(e, por.get(id), !!ok, quando);
-    e.log.sort((a, b) => a[0] - b[0]);
+    juntando = true; try { for (const [quando, id, ok] of faltam) responder(e, por.get(id), !!ok, quando); } finally { juntando = false; }
+    e.log.sort((a, b) => a[0] - b[0]); aparar(e);
     for (const [k, v] of Object.entries(outro.v_ || {})) if (Number.isFinite(v)) e.v_[k] = Math.max(e.v_[k] || 0, v);
     for (const [k, t] of Object.entries(outro.t || {})) if (t?.aberto || Number.isFinite(t?.visto)) {
       const x = { ...topico(e, k) }; if (t.aberto) x.aberto = true; if (Number.isFinite(t.visto)) x.visto = Math.max(x.visto || 0, t.visto); e.t[k] = x;
     }
-    for (const [k, c] of Object.entries(outro.cortes || {})) if (!e.cortes?.[k] || (outro.cem?.[k] || 0) > (e.cem?.[k] || 0)) { (e.cortes ??= {})[k] = c; if (outro.cem?.[k]) (e.cem ??= {})[k] = outro.cem[k]; }
+    // cem é a data da última mudança no trecho; com data e sem trecho, a pessoa voltou ao original.
+    for (const k of new Set([...Object.keys(outro.cortes || {}), ...Object.keys(outro.cem || {})])) {
+      const c = outro.cortes?.[k], la = outro.cem?.[k] || 0, ca = e.cem?.[k] || 0;
+      if (la > ca || (c && !e.cortes?.[k] && !ca)) { if (c) (e.cortes ??= {})[k] = c; else delete e.cortes?.[k]; if (la) (e.cem ??= {})[k] = la; }
+    }
     for (const [k, t] of Object.entries(outro.avx || {})) if (Number.isFinite(t) && !(e.avx?.[k] >= t)) { (e.avx ??= {})[k] = t; if (e.av?.[k]?.em <= t) delete e.av[k]; }
     for (const [k, a] of Object.entries(outro.av || {})) if (a?.n >= 1 && a.n <= 5 && !(e.av?.[k]?.em >= a.em) && !(e.avx?.[k] >= a.em)) (e.av ??= {})[k] = a;
     return faltam.length;

@@ -83,3 +83,9 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .fig{display:block;width:100%;max-height:46vh;object-fit:contain;background:#fff;border:1.5px solid var(--ln);border-radius:4px;padding:8px;margin:8px 0;box-sizing:border-box}
 .notas{margin:14px 0 4px}.notas p{margin:0 0 4px}.estrelas{display:flex;gap:4px}.estrelas button{border:0;background:none;color:inherit;font-size:30px;line-height:1;min-width:46px;min-height:46px;padding:4px}
 .motivos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.motivos button{font-size:14px;padding:8px 12px;min-height:40px}.motivos button.c{background:var(--ink);color:var(--bg)}
+.amplia{display:block;width:100%;padding:0;border:0;background:none;text-align:center;font:inherit;color:inherit}
+.grande{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:#fff;color:#111}
+.grande[open]{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.grande button{color:#111;background:#fff;border-color:#111}
+.grande .rola{flex:1;width:100%;overflow:auto}
+.grande img{max-width:none;display:block}

@@ -3,6 +3,7 @@
  {"id":"lembrete","nome":"Lembrar de estudar","tipo":"liga","padrao":true},
  {"id":"lembreteHoras","nome":"Intervalo entre lembretes","tipo":"numero","padrao":6,"min":1,"max":24,"passo":1,"un":"horas"},
  {"id":"lembreteInicio","nome":"Primeiro lembrete do dia","tipo":"numero","padrao":7,"min":0,"max":23,"passo":1,"un":"h"},
+ {"id":"lembreteDestino","nome":"O lembrete abre","tipo":"escolha","padrao":"web","opcoes":[["web","Exercícios na versão web"],["claude","Aplicativo no Claude"]]},
  {"id":"avisarVideos","nome":"Avisar quando houver vídeos novos","tipo":"liga","padrao":true},
  {"id":"silencio","nome":"Não avisar durante a noite","tipo":"liga","padrao":false},
  {"id":"silencioDe","nome":"Silêncio começa às","tipo":"numero","padrao":22,"min":0,"max":23,"passo":1,"un":"h"},
