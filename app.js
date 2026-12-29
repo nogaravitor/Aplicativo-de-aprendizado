@@ -208,13 +208,13 @@ const carregarYT = () => yt ??= new Promise((ok, no) => { window.onYouTubeIframe
 function cartaoPronto(v) {
   const corte = () => estado.cortes?.[v.id] || (v.inicio != null || v.fim != null ? [v.inicio || 0, v.fim ?? null] : null);
   const url = () => { const c = corte(); return v.url + (c?.[0] ? `&t=${c[0]}s` : ""); };
-  const info = el("p", { class: "tr" }), contar = () => { const c = corte(); info.textContent = c ? `Trecho: ${mmss(c[0])}${c[1] ? " a " + mmss(c[1]) : " em diante"}` : "Aula inteira. Marque o trecho que interessa."; };
+  const info = el("p", { class: "tr" }), contar = () => { const c = corte(); const meu = estado.cortes?.[v.id]; info.textContent = c ? `Trecho${!meu && v.trecho ? `, ${v.trecho}` : ""}: ${mmss(c[0])}${c[1] ? " a " + mmss(c[1]) : " em diante"}` : `Aula inteira${v.duracao ? `, ${Math.max(1, Math.round(v.duracao / 60))} min` : ""}.${WEB ? " Marque o trecho que interessa." : ""}`; };
   const abrir = el("a", { class: "bt", href: url(), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, WEB ? "YouTube" : "Assistir no YouTube");
   const ex = el("button", { onclick: () => praticar(v.t, v.id) }, "Exercício"), er = !WEB && el("button", { onclick: () => relatar(v) }, "Relatar erro");
-  const textos = [el("h2", {}, v.titulo), v.canal && el("p", {}, v.canal + (v.idioma === "en" ? " · em inglês" : "")), v.novo ? el("p", {}, "Encontrada agora pelo Claude. O Professor ainda não conferiu.") : v.conferida ? el("p", { class: "tr" }, "Assunto conferido em ", link("página do autor ou da instituição", v.base)) : el("p", { class: "tr" }, "Conteúdo ainda não conferido: escolhida pelo título.")];
+  const textos = [el("h2", {}, v.titulo), v.canal && el("p", {}, v.canal + (v.idioma === "en" ? " · em inglês" : "")), v.novo ? el("p", {}, "Encontrada agora pelo Claude. O Professor ainda não conferiu.") : v.conferida ? el("p", { class: "tr" }, "Assunto conferido ", v.modo === "descricao" ? "na descrição do canal no YouTube" : ["em ", link("página do autor ou da instituição", v.base)]) : el("p", { class: "tr" }, "Conteúdo ainda não conferido: escolhida pelo título."), v.errata && el("p", { class: "tr" }, el("b", {}, "Correção do próprio autor: "), v.errata)];
   if (!WEB) {
     contar();
-    return el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, el("span", { class: "selo" }, "Aula no YouTube"), ...textos, corte() && info), el("div", { class: "pe" }, abrir, ex, er));
+    return el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, el("span", { class: "selo" }, "Aula no YouTube"), ...textos, info), el("div", { class: "pe" }, abrir, ex, er));
   }
   const caixa = el("div", { class: "tela" }); let pl = null, pronto = false, querer = false;
   const p = { get tocando() { return pronto && pl.getPlayerState?.() === 1; }, parar() { querer = false; if (pronto) pl.pauseVideo(); }, pausar() { p.parar(); } };
@@ -343,7 +343,7 @@ function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length,
 const naTela = []; let nCartao = 0, vistosT = "";
 const serve = (x) => !x.url || x.ok;
 // Vídeo de verdade antes de slide: trecho aberto, depois YouTube com trecho marcado, aula inteira e por fim o slide narrado.
-const gosto = (x) => 0.001 + (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
+const gosto = (x) => 0.001 + (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (x.duracao > M.P.aulaLonga * 60 && x.fim == null && !estado.cortes?.[x.id] ? M.P.pesoLonga / 100 : 1) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
 function escolherVideo() {
   const agora = Date.now();
   const abertos = assuntos.filter((a) => M.aberto(estado, a) && [...cenas, ...trechos, ...videos].some((x) => serve(x) && x.t === a.id));
