@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Aprender</title>
-<meta name="claude:search" content="Aplicativo de estudo para celular em formato de vídeos curtos verticais, como Reels ou TikTok, com aba de exercícios reais e criados. A pessoa rola vídeos narrados, responde questões, vê a proficiência por assunto e pede conteúdo novo ao Claude. Cartões em cores chapadas por área: engenharia, mundo moderno e conhecimentos gerais.">
+<meta name="claude:search" content="Aplicativo de estudo para celular em formato de vídeos curtos verticais, como Reels ou TikTok, com aba de exercícios reais e criados. A pessoa rola vídeos narrados, responde questões, vê a proficiência por assunto e pede conteúdo novo ao Claude. Tem folha de rascunho para resolver à mão e três visuais para escolher.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1b49c4">
+<meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&display=swap">
 <link rel="stylesheet" href="app.css"></head><body>
 <main>
 <section id="videos" aria-label="Vídeos"><div id="feed" tabindex="0"></div></section>
@@ -26,6 +26,6 @@
 <div id="pr" aria-live="polite"></div><div id="ph"></div><h2>Equipe</h2><div id="eq"></div></div></section>
 <section id="ajustes" hidden><div class="pag"><h1>Ajustes</h1><p>As mudanças são guardadas na hora.</p><div id="aj"></div></div></section>
 </main>
-<nav><a href="#videos">Vídeos</a><a href="#exercicios">Exercícios<b id="bd" hidden></b></a><a href="#assuntos">Assuntos</a><a href="#pedir">Pedir</a><a href="#ajustes">Ajustes</a></nav>
+<nav><a href="#videos" data-ic="video"><i></i>Vídeos</a><a href="#exercicios" data-ic="exercicio"><i><b id="bd" hidden></b></i>Exercícios</a><a href="#assuntos" data-ic="assuntos"><i></i>Assuntos</a><a href="#pedir" data-ic="pedir"><i></i>Pedir</a><a href="#ajustes" data-ic="ajustes"><i></i>Ajustes</a></nav>
 <div id="aviso" role="status"></div>
-<script>window.APRENDER_WEB = true;</script><script src="motor.js"></script><script src="app.js"></script></body></html>
+<script>window.APRENDER_WEB = true;</script><script src="motor.js"></script><script src="rascunho.js"></script><script src="app.js"></script></body></html>

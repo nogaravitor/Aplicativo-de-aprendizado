@@ -1,4 +1,14 @@
 [
+{"grupo":"Aparência","itens":[
+ {"id":"visual","nome":"Visual","tipo":"escolha","padrao":"noite","opcoes":[["noite","Cinema"],["vivo","Cores vivas"],["caderno","Caderno"]]},
+ {"id":"legenda","nome":"Texto da narração nos slides","tipo":"escolha","padrao":"semsom","opcoes":[["semsom","Só com o som desligado"],["sempre","Sempre"],["nunca","Nunca"]]}]},
+{"grupo":"Rascunho","itens":[
+ {"id":"rascunho","nome":"Mostrar o botão de rascunho nas questões","tipo":"liga","padrao":true},
+ {"id":"papel","nome":"Papel","tipo":"escolha","padrao":"quadriculado","opcoes":[["quadriculado","Quadriculado"],["pautado","Pautado"],["liso","Liso"]]},
+ {"id":"grossura","nome":"Grossura da caneta","tipo":"numero","padrao":2.5,"min":1,"max":10,"passo":0.5,"un":""},
+ {"id":"soCaneta","nome":"Escrever só com caneta de toque","tipo":"liga","padrao":false,"nota":"O dedo passa a mover a folha. Isso já acontece sozinho depois do primeiro traço com caneta."},
+ {"id":"alturaRascunho","nome":"Altura da folha","tipo":"numero","padrao":55,"min":25,"max":88,"passo":1,"un":"%"},
+ {"id":"rascunhosGuardados","nome":"Rascunhos guardados neste aparelho","tipo":"numero","padrao":30,"min":0,"max":60,"passo":5,"un":""}]},
 {"grupo":"Lembretes","onde":"claude","itens":[
  {"id":"lembrete","nome":"Lembrar de estudar","tipo":"liga","padrao":true},
  {"id":"lembreteHoras","nome":"Intervalo entre lembretes","tipo":"numero","padrao":6,"min":1,"max":24,"passo":1,"un":"horas"},
@@ -30,6 +40,9 @@
  {"id":"pesoSlide","nome":"Preferência por slides narrados","tipo":"numero","padrao":1,"min":0,"max":10,"passo":0.5,"un":""},
  {"id":"velocidadeVoz","nome":"Velocidade da narração","tipo":"numero","padrao":1.1,"min":0.7,"max":2,"passo":0.1,"un":"x"}]},
 {"grupo":"Exercícios","itens":[
+ {"id":"metaDia","nome":"Meta de respostas por dia (0 esconde)","tipo":"numero","padrao":20,"min":0,"max":200,"passo":5,"un":""},
+ {"id":"listaRever","nome":"Assuntos na lista de revisão","tipo":"numero","padrao":5,"min":1,"max":30,"passo":1,"un":""},
+ {"id":"esperaToque","nome":"Ignorar toques logo que a questão aparece","tipo":"numero","padrao":400,"min":0,"max":2000,"passo":100,"un":"ms"},
  {"id":"faceis","nome":"Questões fáceis","tipo":"numero","padrao":58,"min":10,"max":90,"passo":1,"un":"%"},
  {"id":"medias","nome":"Questões médias","tipo":"numero","padrao":30,"min":5,"max":80,"passo":1,"un":"%","nota":"O restante são difíceis. A parte difícil cresce com a sua proficiência."},
  {"id":"testeQuestoes","nome":"Questões no teste para pular assunto","tipo":"numero","padrao":5,"min":3,"max":15,"passo":1,"un":""},
