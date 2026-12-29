@@ -53,7 +53,7 @@
   // Registro das respostas: serve para juntar aparelhos sem contar duas vezes. Ao juntar, só se corta depois de ordenar.
   const REGISTRO = 4000; let juntando = false;
   const aparar = (e) => { if (e.log.length > REGISTRO) e.log.splice(0, e.log.length - REGISTRO); };
-  function responder(e, q, certo, agora) {
+  function responder(e, q, certo, agora, plano) {
     const t = { ...topico(e, q.t) }, ant = e.q[q.id];
     // Repetir a mesma questão antes do prazo não conta: mede memória, não domínio.
     const base = ant?.val ?? ant?.ult, f = !ant || agora - base >= P.repetirDias * DIA ? 1 : 0;
@@ -72,7 +72,7 @@
     if (!antiga && (!certo || !t.ult || (venc && f))) t.ult = agora; // acerto adiantado não adia a revisão
     e.t[q.t] = t;
     e.q[q.id] = ant?.ult > agora ? { ...ant, n: ant.n + 1 } : { n: (ant?.n || 0) + 1, ok: certo, ult: agora, val: f ? agora : base };
-    e.log.push([agora, q.id, certo ? 1 : 0]);
+    e.log.push(plano ? [agora, q.id, certo ? 1 : 0, plano] : [agora, q.id, certo ? 1 : 0]);
     if (!juntando) aparar(e);
     return t;
   }
@@ -186,9 +186,10 @@
     const tem = new Set(e.log.map((l) => l[0] + l[1])), por = new Map(qs.map((q) => [q.id, q]));
     const corte0 = e.log.length >= REGISTRO ? e.log[0][0] : 0; // mais antigas que o registro cheio já foram contadas
     const faltam = (outro.log || []).filter((l) => Array.isArray(l) && Number.isFinite(l[0]) && l[0] >= corte0 && por.has(l[1]) && !tem.has(l[0] + l[1])).sort((a, b) => a[0] - b[0]);
-    juntando = true; try { for (const [quando, id, ok] of faltam) responder(e, por.get(id), !!ok, quando); } finally { juntando = false; }
+    juntando = true; try { for (const [quando, id, ok, plano] of faltam) responder(e, por.get(id), !!ok, quando, typeof plano === "string" ? plano.slice(0, 60) : undefined); } finally { juntando = false; }
     e.log.sort((a, b) => a[0] - b[0]); aparar(e);
     for (const [k, v] of Object.entries(outro.v_ || {})) if (Number.isFinite(v)) e.v_[k] = Math.max(e.v_[k] || 0, v);
+    for (const [k, p] of Object.entries(outro.vp || {})) if (typeof p === "string") (e.vp ??= {})[k] ??= p.slice(0, 60);
     for (const [k, t] of Object.entries(outro.t || {})) if (t?.aberto || Number.isFinite(t?.visto)) {
       const x = { ...topico(e, k) }; if (t.aberto) x.aberto = true; if (Number.isFinite(t.visto)) x.visto = Math.max(x.visto || 0, t.visto); e.t[k] = x;
     }
