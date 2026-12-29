@@ -1,6 +1,7 @@
 [
 {"grupo":"Aparência","itens":[
  {"id":"visual","nome":"Visual","tipo":"escolha","padrao":"noite","opcoes":[["noite","Cinema"],["vivo","Cores vivas"],["caderno","Caderno"]]},
+ {"id":"tamanho","nome":"Tamanho das letras e dos botões","tipo":"numero","padrao":110,"min":90,"max":130,"passo":5,"un":"%"},
  {"id":"legenda","nome":"Texto da narração nos slides","tipo":"escolha","padrao":"semsom","opcoes":[["semsom","Só com o som desligado"],["sempre","Sempre"],["nunca","Nunca"]]}]},
 {"grupo":"Rascunho","itens":[
  {"id":"rascunho","nome":"Mostrar o botão de rascunho nas questões","tipo":"liga","padrao":true},
@@ -25,10 +26,13 @@
  {"id":"semanaHora","nome":"Hora em que o limite semanal reinicia","tipo":"numero","padrao":12,"min":0,"max":23,"passo":1,"un":"h"},
  {"id":"gerarAntes","nome":"Começar quanto tempo antes","tipo":"numero","padrao":60,"min":15,"max":720,"passo":15,"un":"min"},
  {"id":"gerarVideos","nome":"Máximo de vídeos por vez","tipo":"numero","padrao":4,"min":0,"max":30,"passo":1,"un":""},
+ {"id":"parcelaAlternativa","nome":"Parte dos vídeos novos que é versão alternativa de uma aula","tipo":"numero","padrao":20,"min":0,"max":100,"passo":5,"un":"%"},
  {"id":"gerarQuestoes","nome":"Máximo de questões por vez","tipo":"numero","padrao":12,"min":0,"max":60,"passo":1,"un":""}]},
 {"grupo":"YouTube","onde":"claude","itens":[
  {"id":"youtubeNoClaude","nome":"Mostrar as aulas do YouTube no feed desta versão","tipo":"liga","padrao":false,"nota":"Elas tocam dentro do aplicativo só na versão web. Aqui apareceriam como link."}]},
 {"grupo":"Feed","itens":[
+ {"id":"versao","nome":"Aula com duas versões começa pela","tipo":"escolha","padrao":"alternativo","opcoes":[["alternativo","Alternativa, feita pelo Claude"],["original","Original"],["alternar","Uma de cada vez"]],"nota":"No cartão você troca de versão quando quiser."},
+ {"id":"problemaLetras","nome":"Tamanho máximo do texto em Descreva seu problema","tipo":"numero","padrao":600,"min":100,"max":1000,"passo":100,"un":"letras"},
  {"id":"exercicioACada","nome":"Um exercício a cada","tipo":"numero","padrao":3,"min":2,"max":20,"passo":1,"un":"cartões"},
  {"id":"pesoProvas","nome":"Seguir o que mais cai nas provas","tipo":"numero","padrao":50,"min":0,"max":100,"passo":10,"un":"%"},
  {"id":"pesoNotas","nome":"Quanto minhas avaliações mudam o que aparece","tipo":"numero","padrao":60,"min":0,"max":100,"passo":10,"un":"%"},

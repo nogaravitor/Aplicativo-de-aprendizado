@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);display:grid;grid-template-rows:auto minmax(0,1fr);height:calc(100dvh/var(--z,1));zoom:var(--z,1);overflow:hidden;-webkit-tap-highlight-color:transparent}
 main,main>section{height:100%;min-height:0}
 main>section{overflow-y:auto}#videos{overflow:hidden;background:var(--cf)}
 .pag{max-width:640px;margin:0 auto;padding:22px 18px 96px}
@@ -60,11 +60,16 @@ summary::after{content:"";flex:none;width:8px;height:8px;border:solid currentCol
 .big{font-size:clamp(44px,15vw,72px);line-height:1;font-weight:700;color:var(--ca);overflow-wrap:break-word}.big+p{font-size:17px;margin-top:10px}
 .cmp{margin:7px 0}.cmp i{display:block;height:18px;border-radius:5px;background:var(--ca);animation:cresce .9s both;margin-top:3px}
 svg.g{width:100%;height:auto;max-height:36vh;overflow:visible}.g .c{fill:none;stroke:var(--ca);stroke-width:4;stroke-dasharray:1;animation:traca 1.4s both}.g text{fill:currentColor;font-size:14px}
-.tela{width:100%;aspect-ratio:16/9;background:#000;color:#fff;display:grid;place-items:center;align-content:center;gap:10px;text-align:center;flex:none}.tela iframe{width:100%;height:100%;border:0;display:block}.tela p{padding:0 18px;margin:0}
+.tela{width:100%;aspect-ratio:16/9;background:#000;color:#fff;display:grid;place-items:center;align-content:center;gap:10px;text-align:center;flex:none}.tela{position:relative}.tela iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}.palco .cheia{width:100%;gap:10px;margin-bottom:8px}.tela p{padding:0 18px;margin:0}
 .pronto .palco{justify-content:flex-start;gap:6px;padding-top:14px}.pronto .palco h2{font-size:21px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pronto p,.pronto .linha{margin:0}.pronto .palco p{font-size:15px;line-height:1.4}.pronto .linha{margin-top:6px}
 .pronto .topo{padding:0}.canal{opacity:.8}.fraca{font-size:14px!important;opacity:.8}
 .partes{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}.partes>div:not(.linha){display:flex;flex-direction:column;gap:2px;padding-bottom:8px}.partes>div:not(.linha) :is(button,.bt){display:block;text-align:left;font-size:15px;font-weight:500;padding:11px 12px;width:100%;background:none}.partes b{font-variant-numeric:tabular-nums;margin-right:6px;color:var(--ca)}
-.trecho .palco{justify-content:flex-start;gap:10px}.trecho .palco h2{font-size:21px}.trecho .topo{padding:0}.trecho video{width:100%;max-height:50vh;background:#000;object-fit:contain;flex:none}
+.trecho .palco{justify-content:flex-start;gap:10px}.trecho .palco h2{font-size:21px}.trecho .topo{padding:0}.trecho video{width:100%;max-height:calc(50vh/var(--z,1));background:#000;object-fit:contain;flex:none}
+/* Vídeo em pé: ocupa tudo o que sobra da tela. O título fica em Sobre. */
+.vert video{flex:1 1 0;min-height:0;max-height:none;background:#0b0d13}.vert .palco{flex:none;padding:6px 14px 0}.vert .topo,.vert .palco h2{display:none}.vert .leg{font-size:15px;line-height:1.3;min-height:3.9em;text-align:center;text-wrap:balance;display:grid;align-items:center}
+.vert .versoes{position:absolute;z-index:2;top:6px;left:50%;translate:-50%;width:min(76%,260px);background:#1b1f27e6;color:#fff}.vert .versoes button{color:#fff}.vert .versoes button[aria-pressed=true]{background:var(--ca);color:#0f1115}
+.versoes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ct) 10%,var(--cf))}.versoes button{min-height:42px;padding:4px 10px;font-size:15px;border-radius:9px;background:none}.versoes button[aria-pressed=true]{background:var(--ca);color:var(--cf)}
+video:fullscreen,.tela:fullscreen{width:100%;height:100%;max-height:none;object-fit:contain;aspect-ratio:auto}
 .cq{background:var(--bg);color:var(--ink);--ca:var(--ac)}.cq .rol{flex:1;overflow:auto;padding:10px 18px 90px}
 
 .cab{display:flex;align-items:center;gap:4px;margin:0 -8px 6px;font-size:14px;color:var(--cz)}.cab>span{flex:1;font-weight:600;color:var(--ink);line-height:1.25}.cab small{display:block;font-size:13px;font-weight:400;color:var(--cz)}
@@ -95,16 +100,20 @@ svg.g{width:100%;height:auto;max-height:36vh;overflow:visible}.g .c{fill:none;st
 
 /* Rascunho: folha embaixo da questão. --ra é a altura ocupada, para o enunciado continuar rolando acima. */
 .rascunho{position:fixed;inset:auto 0 0;height:var(--ra);z-index:20;display:flex;flex-direction:column;background:var(--bg);border-top:1px solid var(--ln);box-shadow:0 -8px 24px #0002;user-select:none;-webkit-user-select:none}
-body.rab #exercicios{height:calc(100% - var(--ra))}body.rab .cq.folha{height:calc(100% - var(--ra))}
+/* A folha ignora o tamanho das letras, para o traço cair onde o dedo toca. */
+.rascunho{zoom:calc(1/var(--z,1))}
+body.rab #exercicios{height:calc(100% - var(--ra)/var(--z,1))}body.rab .cq.folha{height:calc(100% - var(--ra)/var(--z,1))}
 .rascunho .alca{height:28px;min-height:0;flex:none;width:100%;padding:0;background:none;touch-action:none;cursor:ns-resize;border-radius:0}.rascunho .alca::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--cz)}
 .rfer{display:flex;align-items:center;justify-content:space-between;padding:0 6px 4px;overflow-x:auto;scrollbar-width:none}.volta{position:absolute;left:12px;bottom:12px;font-size:14px;background:var(--cx)}.rfer button{flex:1 0 40px;max-width:60px;height:44px;padding:0;background:none}.rfer button[aria-pressed=true]{background:var(--cx);color:var(--ac)}.rfer .cor::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--k)}.rfer .cor[aria-pressed=true]::before{box-shadow:0 0 0 2px var(--cx),0 0 0 4px var(--k)}
 .rascunho canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none;cursor:crosshair;background:var(--bg)}
 @media(max-height:700px){.palco{gap:10px}.palco h2{font-size:22px}.vis li{padding:6px 12px;font-size:15px}.vis li+li{margin-top:15px}.vis li+li::before{top:-16px;font-size:13px}svg.g{max-height:27vh}.leg{font-size:14px}.big{font-size:44px}}
 /* Celular deitado: vídeo de um lado e texto do outro; folha de rascunho ao lado da questão. */
 @media(max-height:480px){nav a{flex-direction:row;justify-content:center;gap:12px;padding:6px 2px}.card{max-width:none}
-.web .pronto,.trecho{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,55%) minmax(0,1fr)}.web .pronto .tela,.trecho video{grid-row:1/3;height:100%;max-height:none;aspect-ratio:auto}
+.web .pronto,.trecho{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,55%) minmax(0,1fr)}.web .pronto .tela,.trecho video{grid-row:1/3;height:100%;max-height:none;aspect-ratio:auto}.vert .palco{padding-top:56px}.vert .versoes{left:auto;right:12px;translate:none;width:40%}
 .card:not(.pronto,.trecho,.cq)>.palco{display:grid;grid-template-columns:1fr 1fr;align-content:safe center;gap:8px 24px}.card:not(.pronto,.trecho,.cq)>.palco .vis{grid-area:1/2/3/3}.leg{min-height:0}svg.g{max-height:50vh}.vis li+li{margin-top:12px}.big{font-size:36px}.pe button,.pe .bt{min-height:46px;padding:3px 2px}.zonas{inset:44px 0 64px}
 .rascunho{inset:0 0 0 50%;height:auto;border-left:1px solid var(--ln)}.rascunho .alca{display:none}.rfer{padding-top:4px}body.rab #exercicios,body.rab .cq.folha{height:100%;width:50%;margin:0}}
 /* No visual Cinema a barra acompanha o vídeo escuro. */
 [data-visual=noite] [data-vista=videos] nav{background:var(--cf);color:#fff;border-color:#2b303a}[data-visual=noite] [data-vista=videos] nav a{color:#a9b0bc}[data-visual=noite] [data-vista=videos] nav a[aria-current]{color:#93b2ff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.problema textarea{width:100%;margin:0 0 8px;font:inherit}.problema button{width:100%}

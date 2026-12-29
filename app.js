@@ -15,7 +15,7 @@ function el(tag, attrs = {}, ...filhos) {
   return n;
 }
 // Ícones de traço, em um lugar só. ic("nome") devolve o desenho; acao() monta botão com ícone e nome.
-const ICONES = { video: "M3 5h18v14H3zM10 9l5 3-5 3z", exercicio: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8", assuntos: "M4 5a2 2 0 012-2h14v15H6a2 2 0 00-2 2zM4 20a2 2 0 002 1h14v-3", pedir: "M4 5h16v11H9l-5 4zM12 8v5M9.5 10.5h5", ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", som: "M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11", mudo: "M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4", estrela: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.500 9.700l5.900-.8z", sobre: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 7.600v.1", fechar: "M6 6l12 12M18 6L6 18", caneta: "M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3", borracha: "M9 19l-5-5L14 4l6 6-9 9zM9 19h11M9 9l6 6", desfazer: "M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9", refazer: "M16 5l4 4-4 4M20 9H10a5 5 0 000 10h5", lixeira: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5", assistir: "M7 4l13 8-13 8z" };
+const ICONES = { video: "M3 5h18v14H3zM10 9l5 3-5 3z", exercicio: "M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8", assuntos: "M4 5a2 2 0 012-2h14v15H6a2 2 0 00-2 2zM4 20a2 2 0 002 1h14v-3", pedir: "M4 5h16v11H9l-5 4zM12 8v5M9.5 10.5h5", ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", som: "M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11", mudo: "M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4", estrela: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.500 9.700l5.900-.8z", sobre: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 7.600v.1", fechar: "M6 6l12 12M18 6L6 18", caneta: "M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3", borracha: "M9 19l-5-5L14 4l6 6-9 9zM9 19h11M9 9l6 6", desfazer: "M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9", refazer: "M16 5l4 4-4 4M20 9H10a5 5 0 000 10h5", lixeira: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5", assistir: "M7 4l13 8-13 8z", cheia: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" };
 const ic = (n) => { const x = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); x.setAttribute("viewBox", "0 0 24 24"); x.setAttribute("class", "ic"); x.setAttribute("aria-hidden", "true"); p.setAttribute("d", ICONES[n]); x.append(p); return x; };
 const trocar = (b, icone, nome) => { b.replaceChildren(ic(icone), el("span", {}, nome)); return b; };
 const acao = (icone, nome, onclick, mais = {}) => trocar(el("button", { ...mais, onclick }), icone, nome);
@@ -207,7 +207,7 @@ function vozDoAparelho() {
 }
 
 // ---------- Tocador ----------
-const marcarVisto = (x) => mudar((e) => { const agora = Date.now(); e.v_[x.id] = agora; e.t[x.t] = { ...M.topico(e, x.t), visto: agora }; });
+const marcarVisto = (x) => mudar((e) => { const agora = Date.now(); e.v_[x.id] = agora; if (x.de) e.v_[x.de] = agora; e.t[x.t] = { ...M.topico(e, x.t), visto: agora }; });
 let atual = null; // só um vídeo toca por vez
 function cartaoCena(c) {
   const a = as(c.t), N = c.quadros.length;
@@ -267,7 +267,7 @@ function cartaoCena(c) {
 function detalhes(n, c) {
   $(".mais", n)?.remove();
   const d = el("div", { class: "mais" }, el("h3", { style: "margin-top:0" }, c.titulo), c.novo && el("p", {}, "Criado agora pelo Claude com fontes da web. O Professor ainda não revisou."), c.fontes && fontes(c.fontes),
-    c.arquivo ? el("p", { class: "nota" }, `Autoria: ${c.autor}. Licença: ${c.licenca}. Corte: ${c.corte}.${c.legendas?.length ? " Legendas escritas pelo Editor de vídeo." : ""}`) : el("p", { class: "nota" }, "Vídeo criado para o aplicativo: texto e contas do Editor de vídeo, narração por voz sintética."),
+    c.arquivo ? el("p", { class: "nota" }, `Autoria: ${c.autor}. Licença: ${c.licenca}.${c.corte ? ` Corte: ${c.corte}.` : ""}${c.legendas?.length && !c.de ? " Legendas escritas pelo Editor de vídeo." : ""}`) : el("p", { class: "nota" }, "Vídeo criado para o aplicativo: texto e contas do Editor de vídeo, narração por voz sintética."),
     el("div", { class: "linha" }, !WEB && el("button", { onclick: () => relatar(c) }, "Relatar erro"), el("button", { onclick: () => d.remove() }, "Fechar")));
   n.append(d);
 }
@@ -284,15 +284,20 @@ function outrasPartes(v, ir) {
 }
 // ---------- Avaliação do conteúdo ----------
 function notas(x) {
-  const cx = el("div", { class: "notas" }), tipo = x.opcoes ? "questao" : "video";
+  const cx = el("div", { class: "notas" }), parte = el("div"), tipo = x.opcoes ? "questao" : "video";
   const des = () => {
     const a = estado.av?.[x.id], por = (n, m) => { const t = Date.now(); mudar((e) => M.darNota(e, x, n, m, t)); des(); };
-    cx.replaceChildren(el("p", {}, a ? "Sua nota" : `O que você achou ${x.opcoes ? "desta questão" : "deste vídeo"}?`),
+    parte.replaceChildren(el("p", {}, a ? "Sua nota" : `O que você achou ${x.opcoes ? "desta questão" : "deste vídeo"}?`),
       el("div", { class: "estrelas" }, [1, 2, 3, 4, 5].map((n) => el("button", { type: "button", class: a && n <= a.n && "c", "aria-pressed": String(a?.n === n), "aria-label": `Nota ${n} de 5`, onclick: () => por(n, a?.m || []) }, a && n <= a.n ? "★" : "☆"))),
       a ? el("div", { class: "motivos" }, (config.motivos?.[tipo] || []).map((t) => { const tem = a.m?.includes(t); return el("button", { type: "button", class: tem && "c", "aria-pressed": String(!!tem), onclick: () => por(a.n, tem ? a.m.filter((y) => y !== t) : [...(a.m || []), t]) }, t); })) : "",
       a ? el("p", { class: "nota" }, M.recusado(estado, x.id) ? "Não vai mais aparecer. Você pode desfazer em Ajustes, Minhas avaliações." : "Guardada. Toque nos motivos, se quiser.") : "");
   };
-  des(); return cx;
+  // O texto fica fora da parte redesenhada: tocar numa estrela não apaga o que está sendo escrito.
+  const max = M.P.problemaLetras, caixa = el("textarea", { rows: 3, maxlength: max, "aria-label": "Descreva seu problema", placeholder: x.opcoes ? "Ex.: não entendi o que a figura mostra" : "Ex.: o trecho começa no meio da frase" });
+  const guardado = () => estado.rel?.[x.id]?.d || "", bt = el("button", { type: "button", onclick: () => { const t = Date.now(); mudar((e) => M.descrever(e, x, caixa.value, t)); caixa.value = guardado(); ver(); recado.textContent = guardado() ? "Guardado. Os agentes leem na próxima revisão." : "Texto apagado."; } }, "Enviar"), recado = el("p", { class: "nota", role: "status" });
+  const ver = () => { bt.disabled = caixa.value.trim() === guardado(); bt.textContent = guardado() ? "Atualizar" : "Enviar"; };
+  caixa.value = guardado(); caixa.addEventListener("input", () => { recado.textContent = ""; ver(); }); ver();
+  des(); cx.append(parte, el("div", { class: "problema" }, el("p", {}, "Descreva seu problema"), caixa, bt, recado)); return cx;
 }
 function avaliarVideo(n, x) {
   if (atual?.tocando) atual.pausar();
@@ -303,6 +308,8 @@ const bNota = (x) => acao("estrela", estado.av?.[x.id] ? `Nota ${estado.av[x.id]
 function minhasNotas() {
   const l = Object.entries(estado.av || {}).sort((a, b) => b[1].em - a[1].em), nome = (id) => { const x = [...cenas, ...trechos, ...videos, ...questoes].find((y) => y.id === id); return x ? x.titulo || x.enunciado.slice(0, 80) : "Item retirado"; };
   const d = el("details", { class: "prop", "data-g": "notas" }, el("summary", {}, `Minhas avaliações (${l.length})`),
+    ...Object.entries(estado.rel || {}).filter(([, a]) => a.d).sort((a, b) => b[1].em - a[1].em).slice(0, 60).map(([id, a]) => el("div", { class: "item" }, el("b", {}, "Problema: "), nome(id), el("div", { class: "nota" }, a.d),
+      el("button", { onclick: () => { const t = Date.now(); mudar((e) => M.descrever(e, { id }, "", t)); desenharAjustes(); } }, "Apagar problema"))),
     l.length ? l.slice(0, 60).map(([id, a]) => el("div", { class: "item" }, el("b", {}, "★".repeat(a.n) + "☆".repeat(5 - a.n)), " ", nome(id), a.m?.length ? el("div", { class: "nota" }, a.m.join(", ")) : "", M.recusado(estado, id) ? el("div", { class: "nota" }, "Escondido") : "",
       el("button", { onclick: () => { const t = Date.now(); mudar((e) => M.tirarNota(e, id, t)); desenharAjustes(); } }, "Apagar nota"))) : el("p", { class: "nota" }, "Suas notas para vídeos e questões aparecem aqui."));
   return d;
@@ -337,7 +344,7 @@ function cartaoPronto(v) {
     const t = Date.now(); mudar((e) => { (e.cortes ??= {})[v.id] = c; (e.cem ??= {})[v.id] = t; }); volta.hidden = false; contar(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
   };
   const volta = el("button", { hidden: !estado.cortes?.[v.id], onclick: () => { const t = Date.now(); mudar((e) => { delete e.cortes?.[v.id]; (e.cem ??= {})[v.id] = t; }); volta.hidden = true; contar(); abrir.href = url(); avisar("O trecho original voltou."); } }, "Voltar ao trecho original");
-  const n = el("article", { class: "card pronto " + area(v.t) }, caixa, el("div", { class: "palco" }, cabeca(v), ...titulo,
+  const n = el("article", { class: "card pronto " + area(v.t) }, caixa, el("div", { class: "palco" }, podeCheia() && acao("cheia", "Tela cheia", () => telaCheia(caixa, true), { class: "cheia" }), cabeca(v), ...titulo,
     ...outrasPartes(v, (s, f) => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; ex.classList.remove("chama"); tocar(s, f); }),
     el("details", { class: "partes" }, el("summary", {}, "Sobre a aula"), ...sobre, el("p", { class: "fraca" }, "Quer outro recorte? Marque enquanto o vídeo toca."), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"), volta, abrir))), el("div", { class: "pe" }, som, ex, bNota(v), acao("assistir", "Próximo", () => proximoCartao(n))));
   contar(); acertarSom();
@@ -358,19 +365,48 @@ function cartaoPronto(v) {
   return n;
 }
 function cartaoTrecho(c) {
-  const vd = el("video", { src: c.arquivo, playsinline: true, preload: "metadata", controls: true, "aria-label": c.titulo }), leg = el("div", { class: "leg" }, c.resumo || "");
+  // Em pé, o toque pausa e os controles do navegador só entram na tela cheia, para nada cobrir o desenho.
+  const limpo = c.formato === "vertical" && podeCheia(), pausa = () => { if (document.fullscreenElement !== vd) vd.paused ? vd.play() : vd.pause(); };
+  const vd = el("video", { src: c.arquivo, playsinline: true, preload: "metadata", controls: !limpo, "aria-label": c.titulo, ...(limpo && { tabindex: "0", onclick: pausa, onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); pausa(); } }, onfullscreenchange: () => { vd.controls = document.fullscreenElement === vd; } }) }), leg = el("div", { class: "leg" }, c.resumo || "");
   const p = { get tocando() { return !vd.paused; }, parar() { vd.pause(); }, pausar() { vd.pause(); } };
   const som = acao("mudo", "Som", () => { somLigado = !somLigado; acertar(); }), acertar = () => { vd.muted = !somLigado; trocar(som, somLigado ? "som" : "mudo", "Som").setAttribute("aria-pressed", String(somLigado)); };
   vd.addEventListener("timeupdate", () => { const l = (c.legendas || []).find((x) => vd.currentTime >= x[0] && vd.currentTime < x[1]); leg.textContent = l ? l[2] : c.resumo || ""; });
   vd.addEventListener("ended", () => marcarVisto(c)); acertar();
-  const n = el("article", { class: "card trecho " + area(c.t) }, vd, el("div", { class: "palco" }, cabeca(c), el("h2", {}, c.titulo), leg),
-    el("div", { class: "pe" }, c.idioma !== "sem fala" && som, acao("exercicio", "Exercício", () => { p.parar(); praticar(c.t, c.id); }), bNota(c), acao("sobre", "Sobre", () => { p.parar(); detalhes(n, c); })));
+  const n = el("article", { class: `card trecho ${c.formato === "vertical" ? "vert " : ""}${area(c.t)}` }, vd, el("div", { class: "palco" }, cabeca(c), el("h2", {}, c.titulo), leg),
+    el("div", { class: "pe" }, c.idioma !== "sem fala" && som, podeCheia() && acao("cheia", "Ampliar", () => telaCheia(vd, vd.videoWidth > vd.videoHeight)), acao("exercicio", "Exercício", () => { p.parar(); praticar(c.t, raiz(c)); }), bNota(c), acao("sobre", "Sobre", () => { p.parar(); detalhes(n, c); })));
   n.entrar = () => { if (vista !== "videos") return; if (atual && atual !== p) atual.parar(); atual = p; acertar(); vd.play().catch(() => { vd.muted = true; vd.play().catch(() => {}); }); };
   n.sair = () => vd.pause();
   return n;
 }
 const proximoCartao = (n) => { if (!n.nextElementSibling) encher(1); n.nextElementSibling?.scrollIntoView({ behavior: "smooth" }); };
-const cartaoDe = (x) => x.quadros ? cartaoCena(x) : x.arquivo ? cartaoTrecho(x) : cartaoPronto(x);
+const cartaoSimples = (x) => x.quadros ? cartaoCena(x) : x.arquivo ? cartaoTrecho(x) : cartaoPronto(x);
+// ---------- Duas versões da mesma aula ----------
+// Um trecho com "de": "id da aula" é a versão alternativa daquela aula. O original nunca sai do lugar.
+const raiz = (x) => x.de || x.id, todosVideos = () => [...cenas, ...trechos, ...videos];
+const versoes = (x) => { const o = todosVideos().find((y) => y.id === raiz(x)), a = o && trechos.find((y) => y.de === o.id); return a ? { original: o, alternativo: a } : null; };
+let vez = 0;
+function versaoInicial(x) {
+  const v = versoes(x); if (!v) return x;
+  const quer = M.P.versao === "alternar" ? (vez++ % 2 ? "original" : "alternativo") : M.P.versao, outra = quer === "original" ? "alternativo" : "original";
+  return noFeed(v[quer]) ? v[quer] : noFeed(v[outra]) ? v[outra] : x;
+}
+function cartaoDe(x) {
+  const n = cartaoSimples(x), v = versoes(x); if (!v) return n;
+  const troca = el("div", { class: "versoes", role: "group", "aria-label": "Versão do vídeo" }, Object.entries({ original: "Original", alternativo: "Alternativo" }).map(([k, nome]) =>
+    el("button", { "aria-pressed": String(v[k].id === x.id), onclick: () => {
+      if (v[k].id === x.id) return;
+      n.sair?.(); olho.unobserve(n); const m = cartaoDe(v[k]); n.replaceWith(m); olho.observe(m); m.querySelector('.versoes [aria-pressed="true"]')?.focus({ preventScroll: true });
+    } }, nome)));
+  (n.classList.contains("vert") ? n : $(".palco", n)).prepend(troca); n.classList.add("dupla"); return n;
+}
+// Tela cheia. Em vídeo deitado, pede ao celular para girar.
+const podeCheia = () => WEB && document.fullscreenEnabled;
+async function telaCheia(alvo, deitado) {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  try { await alvo.requestFullscreen({ navigationUI: "hide" }); } catch { return avisar("Este navegador não abriu a tela cheia."); }
+  if (deitado) try { await screen.orientation.lock("landscape"); } catch {}
+}
+addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) try { screen.orientation.unlock(); } catch {} });
 async function relatar(x) {
   if (WEB) return avisar("Relate na versão do Claude, para o Crítico conferir.");
   try { if (!db) throw 0; await db.collection("avisos").add({ item: x.id, criado: Date.now(), estado: "novo" }); avisar("Anotado. O Crítico confere na próxima revisão."); }
@@ -498,24 +534,25 @@ const gosto = (x) => (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 
 function escolherVideo() {
   const agora = Date.now();
   const abertos = assuntos.filter((a) => M.aberto(estado, a) && [...cenas, ...trechos, ...videos].some((x) => noFeed(x) && x.t === a.id));
+  const jaVisto = (x) => estado.v_[raiz(x)] || estado.v_[x.id];
   for (let k = 0; k < 12; k++) {
     const a = M.escolherAssunto(estado, abertos, agora, vistosT); if (!a) return null;
-    const l = [...cenas, ...trechos, ...videos].filter((x) => noFeed(x) && x.t === a.id && !naTela.slice(-8).includes(x.id));
-    const novos = l.filter((x) => !estado.v_[x.id] && !naTela.includes(x.id)), base = novos.length ? novos : k > 6 ? l : [];
+    const l = todosVideos().filter((x) => noFeed(x) && x.t === a.id && !naTela.slice(-8).includes(raiz(x)) && !(x.de && versoes(x) && noFeed(versoes(x).original)));
+    const novos = l.filter((x) => !jaVisto(x) && !naTela.includes(raiz(x))), base = novos.length ? novos : k > 6 ? l : [];
     if (!base.length) continue; // prefere o que ainda não foi visto
     vistosT = a.id; return M.sortear(base, base.map((x) => 0.001 + gosto(x) * M.agrado(estado, x)));
   }
   return null;
 }
 function novoCartao() {
-  const x = escolherVideo(), repetido = x && (estado.v_[x.id] || naTela.includes(x.id));
+  const x = escolherVideo(), repetido = x && (estado.v_[raiz(x)] || estado.v_[x.id] || naTela.includes(raiz(x)));
   if (++nCartao % M.P.exercicioACada === 0 || (nCartao > 1 && repetido && nCartao % 2 === 0)) { // sem vídeo novo, entram mais exercícios
     const q = proximaQuestao();
     if (q) return el("article", { class: "card cq" }, el("div", { class: "rol" }, cartaoQuestao(q, () => $("#feed").scrollBy({ top: $("#feed").clientHeight, behavior: "smooth" }), { texto: "Exercício rápido" })));
   }
   if (!WEB && nCartao === 2 && !M.P.youtubeNoClaude) return el("article", { class: "card pronto eng" }, el("div", { class: "topo" }, "Aulas em vídeo"), el("div", { class: "palco" }, el("h2", {}, `${videos.filter(serve).length} aulas tocam dentro da versão web`), el("p", {}, "O Claude não permite o player do YouTube nesta tela. Na versão web, cada trecho começa sozinho quando você passa para ele.")), el("div", { class: "pe" }, el("a", { class: "bt", href: config.versaoWeb, target: "_blank", rel: "noopener" }, "Abrir a versão web")));
   if (!x) return null;
-  naTela.push(x.id); return cartaoDe(x);
+  naTela.push(raiz(x)); return cartaoDe(versaoInicial(x));
 }
 // O rascunho pertence ao cartão que está na tela: saiu, fecha.
 const olho = new IntersectionObserver((es) => { for (const e of es) {
@@ -548,7 +585,7 @@ function desenharAssuntos() {
 
 // ---------- Ajustes ----------
 // A tela é montada a partir de ajustes.json: parâmetro novo no arquivo aparece aqui sem mexer no código.
-const vestir = () => { document.documentElement.dataset.visual = M.P.visual; };
+const vestir = () => { const h = document.documentElement; h.dataset.visual = M.P.visual; h.style.setProperty("--z", M.P.tamanho / 100); };
 const espelhar = () => { try { localStorage.setItem("aprender-ajustes", JSON.stringify(escolhas)); } catch {} };
 let gravando = 0, tGravar;
 function escolher(id, v) {

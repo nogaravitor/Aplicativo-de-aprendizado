@@ -13,7 +13,7 @@
     }
     return P;
   }
-  const novo = () => ({ v: 1, t: {}, q: {}, v_: {}, av: {}, conc: 0.7, auto: true, log: [] });
+  const novo = () => ({ v: 1, t: {}, q: {}, v_: {}, av: {}, rel: {}, conc: 0.7, auto: true, log: [] });
   const topico = (e, id) => e.t[id] || { p: 0.1, n: 0, ok: 0, s: 0, ult: 0 };
 
   // Intervalo de revisão cresce a cada dia de acerto seguido. Nos padrões: 3, 6, 12... até 180 dias.
@@ -91,6 +91,8 @@
   const tirarNota = (e, id, agora) => { delete e.av?.[id]; (e.avx ??= {})[id] = agora; }; // a marca impede a nota de voltar de outro aparelho
   const recusado = (e, id) => { const a = e.av?.[id]; return !!a && a.n <= P.notaEsconde; };
   function darNota(e, x, n, m, agora) { (e.av ??= {})[x.id] = { n, m, k: chaves(x), em: agora }; }
+  // Problema descrito pela pessoa, com ou sem nota. Texto vazio apaga e a data impede que volte de outro aparelho.
+  function descrever(e, x, d, agora) { (e.rel ??= {})[x.id] = { d: String(d || "").trim().slice(0, P.problemaLetras || 600), em: agora }; }
   function agrado(e, x) {
     if (recusado(e, x.id)) return 0;
     const l = Object.values(e.av || {}); if (!l.length) return 1;
@@ -174,7 +176,7 @@
       x.quadros.every((q) => txt(q.texto, 160) && txt(q.fala, 900) && visualOk(q.visual)) && x.fontes?.length && x.fontes.every((f) => txt(f.nome, 300) && https(f.url)));
     if (tipo === "questao") return !!([1, 2, 3].includes(x.dif) && txt(x.enunciado, 2500) && Array.isArray(x.opcoes) && x.opcoes.length >= 2 && x.opcoes.length <= 5 &&
       x.opcoes.every((o) => txt(o, 500)) && new Set(x.opcoes).size === x.opcoes.length && Number.isInteger(x.certa) && x.opcoes[x.certa] !== undefined && txt(x.explicacao, 2000) && txt(x.fonte?.nome, 300) && https(x.fonte.url));
-    if (tipo === "trecho") return !!(txt(x.titulo, 90) && /^clipes\/[\w-]+\.mp4$/.test(x.arquivo) && txt(x.licenca, 60) && !/ND/.test(x.licenca) && x.fontes?.length && x.fontes.every((f) => https(f.url)) && (x.legendas || []).every((l) => l.length === 3 && l[0] < l[1] && txt(l[2], 220)));
+    if (tipo === "trecho") return !!(txt(x.titulo, 90) && (x.de === undefined || (txt(x.de, 80) && x.de !== x.id)) && [undefined, "vertical"].includes(x.formato) && /^clipes\/[\w-]+\.mp4$/.test(x.arquivo) && txt(x.licenca, 60) && !/ND/.test(x.licenca) && x.fontes?.length && x.fontes.every((f) => https(f.url)) && (x.legendas || []).every((l) => l.length === 3 && l[0] < l[1] && txt(l[2], 220)));
     if (x.inicio != null && !(Number.isInteger(x.inicio) && x.inicio >= 0 && (x.fim == null || (Number.isInteger(x.fim) && x.fim > x.inicio)))) return false;
     if (tipo === "video") return !!(txt(x.titulo, 200) && /^https:\/\/(www\.youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/.test(x.url));
     return false;
@@ -195,9 +197,10 @@
       const c = outro.cortes?.[k], la = outro.cem?.[k] || 0, ca = e.cem?.[k] || 0;
       if (la > ca || (c && !e.cortes?.[k] && !ca)) { if (c) (e.cortes ??= {})[k] = c; else delete e.cortes?.[k]; if (la) (e.cem ??= {})[k] = la; }
     }
+    for (const [k, a] of Object.entries(outro.rel || {})) if (typeof a?.d === "string" && Number.isFinite(a.em) && !(e.rel?.[k]?.em >= a.em)) (e.rel ??= {})[k] = { d: a.d.slice(0, 1000), em: a.em };
     for (const [k, t] of Object.entries(outro.avx || {})) if (Number.isFinite(t) && !(e.avx?.[k] >= t)) { (e.avx ??= {})[k] = t; if (e.av?.[k]?.em <= t) delete e.av[k]; }
     for (const [k, a] of Object.entries(outro.av || {})) if (a?.n >= 1 && a.n <= 5 && !(e.av?.[k]?.em >= a.em) && !(e.avx?.[k] >= a.em)) (e.av ??= {})[k] = a;
     return faltam.length;
   }
-  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, tirarNota, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
+  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, tirarNota, descrever, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
 })(typeof window === "undefined" ? globalThis : window);
