@@ -33,6 +33,8 @@
  {"id":"youtubeNoClaude","nome":"Mostrar as aulas do YouTube no feed desta versão","tipo":"liga","padrao":false,"nota":"Elas tocam dentro do aplicativo só na versão web. Aqui apareceriam como link."}]},
 {"grupo":"Feed","itens":[
  {"id":"versao","nome":"Aula com duas versões começa pela","tipo":"escolha","padrao":"alternativo","opcoes":[["alternativo","Alternativa, feita pelo Claude"],["original","Original"],["alternar","Uma de cada vez"]],"nota":"No cartão você troca de versão quando quiser."},
+ {"id":"som","nome":"Som ligado","tipo":"liga","padrao":false,"nota":"Muda sozinho quando você liga ou desliga o som em um vídeo."},
+ {"id":"sumirControles","nome":"Botões somem do vídeo depois de (0 deixa sempre)","tipo":"numero","padrao":3,"min":0,"max":15,"passo":1,"un":"s","nota":"Vale para os vídeos do aplicativo. Toque no vídeo para ver os botões. Nas aulas do YouTube eles ficam fora da imagem."},
  {"id":"velocidade","nome":"Velocidade dos vídeos e do áudio","tipo":"numero","padrao":1,"min":0.5,"max":2,"passo":0.25,"un":"x","nota":"Também muda no próprio vídeo."},
  {"id":"fimTrecho","nome":"Quando o trecho de uma aula termina","tipo":"escolha","padrao":"parar","opcoes":[["parar","Parar e oferecer o resto"],["continuar","Seguir com a aula"]]},
  {"id":"problemaLetras","nome":"Tamanho máximo do texto em Descreva seu problema","tipo":"numero","padrao":600,"min":100,"max":1000,"passo":100,"un":"letras"},

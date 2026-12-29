@@ -73,9 +73,20 @@ svg.g{width:100%;height:auto;max-height:36vh;overflow:visible}.g .c{fill:none;st
 .marcas i{position:absolute;top:50%;width:2px;height:13px;margin-top:-6.5px;background:#ffffff90}
 .pe .vel{background:none;color:inherit;text-align:center;text-align-last:center;min-height:54px;padding:4px 0;font-size:16px;appearance:none;-webkit-appearance:none}.pe .vel option{color:#111;background:#fff}
 .caps{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}.caps button{justify-content:flex-start;text-align:left;font-weight:500}
-/* Vídeo em pé: ocupa tudo o que sobra da tela. O título fica em Sobre. */
-.vert .quadro{flex:1 1 0;min-height:0}.vert video{flex:1 1 0;min-height:0;max-height:none;background:#0b0d13}.vert .palco{display:none}.vert .leg{flex:none;padding:0 12px;font-size:15px;line-height:1.3;min-height:2.6em;text-align:center;text-wrap:balance;display:grid;align-items:center}
-.vert .versoes{position:absolute;z-index:2;top:6px;left:50%;translate:-50%;width:min(76%,260px);background:#1b1f27e6;color:#fff}.vert .versoes button{color:#fff}.vert .versoes button[aria-pressed=true]{background:var(--ca);color:#0f1115}
+/* Vídeos do aplicativo: a imagem ocupa a tela e os botões ficam por cima, transparentes. */
+[data-vista=videos]{grid-template-rows:minmax(0,1fr)}[data-vista=videos] nav{position:absolute;inset:0 0 auto;z-index:12;transition:opacity .25s}
+[data-vista=videos] .card:not(.imersivo){padding-top:var(--nav)}
+[data-cartao=imersivo][data-vista=videos] nav{background:linear-gradient(#000c,#0007 70%,#0000);border:0;color:#fff}[data-cartao=imersivo][data-vista=videos] nav a{color:#fff;text-shadow:0 1px 3px #000}[data-cartao=imersivo][data-vista=videos] nav a[aria-current]{color:#b7cbff}
+.trecho .quadro{position:absolute;inset:0;background:#0b0d13}.trecho .quadro video{position:absolute;inset:0;width:100%;height:100%;max-height:none;background:none;object-fit:contain}.vert .quadro video{object-position:50% 0}
+.trecho .palco{position:absolute;inset:var(--nav) 0 auto;z-index:2;flex:none;padding:10px 18px;color:#fff;text-shadow:0 1px 4px #000}.vert .palco{display:none}
+.trecho .leg{position:absolute;inset:auto 0 calc(env(safe-area-inset-bottom) + 6px);z-index:2;width:fit-content;max-width:min(94%,560px);margin:0 auto;padding:3px 10px;border-radius:10px;background:#0b0d13b0;color:#fff;font-size:15px;line-height:1.3;min-height:0;text-align:center;text-wrap:balance;opacity:1;translate:0 -112px;transition:translate .25s;pointer-events:none}
+.trecho .comandos{position:absolute;inset:auto 0 62px;z-index:3}.trecho .pe{position:absolute;inset:auto 0 0;z-index:3;color:#fff;text-shadow:0 1px 3px #000}.trecho .pe button{padding-block:5px}
+.trecho::after{content:"";position:absolute;inset:auto 0 0;height:170px;background:linear-gradient(#0000,#000b);pointer-events:none;z-index:1}
+.trecho .comandos button,.trecho .vel{background:none;text-shadow:0 1px 3px #000}
+.trecho .quadro:fullscreen .comandos{bottom:0}.trecho .quadro:fullscreen .leg{translate:0 -56px}
+.comandos,.imersivo .pe,.versoes,.trecho .palco,.trecho::after{transition:opacity .25s}
+.quieto nav,.quieto .imersivo :is(.pe,.versoes,.comandos,.palco:not(.cena .palco)),.quieto .trecho::after{opacity:0;pointer-events:none}.quieto .imersivo :is(.pe,.versoes,.comandos) *{pointer-events:none}.quieto .trecho .leg,.quieto .trecho .quadro:fullscreen .leg{translate:0}
+.trecho .versoes{position:absolute;z-index:4;top:calc(var(--nav) + 6px);left:50%;translate:-50%;width:min(76%,260px);background:#1b1f27a0;color:#fff}.trecho:not(.vert) .versoes{top:auto;bottom:180px}.trecho .versoes button{color:#fff;background:none}.trecho .versoes button[aria-pressed=true]{background:#ffffff38;color:#fff}
 .versoes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ct) 10%,var(--cf))}.versoes button{min-height:42px;padding:4px 10px;font-size:15px;border-radius:9px;background:none}.versoes button[aria-pressed=true]{background:var(--ca);color:var(--cf)}
 .quadro:fullscreen{width:100%;height:100%}.quadro:fullscreen :is(video,.tela){flex:1 1 0;width:100%;min-height:0;max-height:none;height:auto;aspect-ratio:auto}
 @media(orientation:landscape){.yt:fullscreen{flex-direction:row}.yt:fullscreen .comandos{flex-direction:column;width:128px;padding:8px;justify-content:space-between}.yt:fullscreen .comandos>*{flex:none;width:100%;margin:0;white-space:normal}}
@@ -118,7 +129,10 @@ body.rab #exercicios{height:calc(100% - var(--ra)/var(--z,1))}body.rab .cq.folha
 @media(max-height:700px){.palco{gap:10px}.palco h2{font-size:22px}.vis li{padding:6px 12px;font-size:15px}.vis li+li{margin-top:15px}.vis li+li::before{top:-16px;font-size:13px}svg.g{max-height:27vh}.leg{font-size:14px}.big{font-size:44px}}
 /* Celular deitado: vídeo de um lado e texto do outro; folha de rascunho ao lado da questão. */
 @media(max-height:480px){nav a{flex-direction:row;justify-content:center;gap:12px;padding:6px 2px}.card{max-width:none}
-.web .pronto,.trecho{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,55%) minmax(0,1fr)}.web .pronto .quadro,.trecho .quadro{grid-row:1/3;height:100%;min-height:0}.web .pronto .tela,.trecho video{flex:1 1 0;min-height:0;max-height:none;aspect-ratio:auto}.vert .palco{display:block;padding-top:64px}.vert .topo,.vert .palco h2{display:block}.vert .versoes{left:auto;right:12px;translate:none;width:40%}
+body{--lp:min(calc(100dvh/var(--z,1)*16/9),calc(72vw/var(--z,1)))}
+.web .card.pronto{display:grid;grid-template:minmax(0,1fr) auto/var(--lp) minmax(0,1fr)}body.web[data-vista=videos] .card.pronto{padding-top:0}body.web .card.pronto .palco{padding-top:calc(var(--nav) + 8px)}
+body.web[data-cartao=yt][data-vista=videos] nav{left:var(--lp)}body.web[data-cartao=yt][data-vista=videos] nav a{font-size:0;gap:0}.web .pronto .pe :is(button,.bt){font-size:11px;padding-inline:0}
+.web .pronto .quadro{grid-row:1/3;height:100%;min-height:0}.web .pronto .tela{flex:1 1 0;min-height:0;aspect-ratio:auto}
 .card:not(.pronto,.trecho,.cq)>.palco{display:grid;grid-template-columns:1fr 1fr;align-content:safe center;gap:8px 24px}.card:not(.pronto,.trecho,.cq)>.palco .vis{grid-area:1/2/3/3}.leg{min-height:0}svg.g{max-height:50vh}.vis li+li{margin-top:12px}.big{font-size:36px}.pe button,.pe .bt{min-height:46px;padding:3px 2px}.zonas{inset:44px 0 64px}
 .rascunho{inset:0 0 0 50%;height:auto;border-left:1px solid var(--ln)}.rascunho .alca{display:none}.rfer{padding-top:4px}body.rab #exercicios,body.rab .cq.folha{height:100%;width:50%;margin:0}}
 /* No visual Cinema a barra acompanha o vídeo escuro. */

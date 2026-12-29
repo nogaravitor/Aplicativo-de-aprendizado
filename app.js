@@ -213,13 +213,13 @@ function cartaoCena(c) {
   const a = as(c.t), N = c.quadros.length;
   const barras = el("div", { class: "barras" }, c.quadros.map(() => el("i")));
   const h = el("h2"), vis = el("div", { class: "vis" }), leg = el("div", { class: "leg" });
-  const bSom = acao("mudo", "Som", () => { somLigado = !somLigado; p.tocar(p.i); }, { "aria-pressed": "false" });
-  const comeca = el("button", { class: "comeca", onclick: () => { somLigado = true; p.tocar(p.i); } });
+  const bSom = acao("mudo", "Som", () => { ligarSom(!somLigado); p.tocar(p.i); }, { "aria-pressed": "false" });
+  const comeca = el("button", { class: "comeca", onclick: () => { ligarSom(true); p.tocar(p.i); } });
   comeca.innerHTML = '<svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="none" stroke="currentColor" stroke-width="3"/><path d="M33 26l28 16-28 16z" fill="currentColor"/></svg><span></span><small style="font-size:15px;font-weight:600"></small>';
   $("small", comeca).textContent = `${a.sub} · ${a.nome}`;
   const rot = $("span", comeca);
   const bEx = acao("exercicio", "Exercício", () => { if (p.tocando) p.pausar(); praticar(c.t, c.id); }), vel = seletorVelocidade(() => { if (p.tocando) p.tocar(p.i); });
-  const n = el("article", { class: "card " + area(c.t) },
+  const n = el("article", { class: "card cena imersivo " + area(c.t) },
     el("div", { class: "topo" }, barras, `${a.sub} · ${a.nome}`),
     el("div", { class: "palco" }, h, vis, leg),
     el("div", { class: "zonas" },
@@ -334,14 +334,18 @@ function cartaoPronto(v) {
   }
   const caixa = el("div", { class: "tela" }), quadro = el("div", { class: "quadro yt" }); let pl = null, pronto = false, querer = false;
   const p = { get tocando() { return pronto && pl.getPlayerState?.() === 1; }, parar() { querer = false; if (pronto) pl.pauseVideo(); }, pausar() { p.parar(); } };
-  const som = acao("mudo", "Som", () => { somLigado = !somLigado; acertarSom(); });
+  const som = acao("mudo", "Som", () => { ligarSom(!somLigado); acertarSom(); });
   const vel = seletorVelocidade((v) => { if (pronto) pl.setPlaybackRate?.(v); });
   // O trecho termina antes da aula: o botão leva ao resto e depois volta ao trecho.
   let resto = false; const fimT = () => { const c = corte(); return c?.[1] && c[1] < (v.duracao || Infinity) - 5 ? c[1] : null; };
   const cont = el("button", { class: "cont", onclick: () => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; seguir(!resto); } });
   const rotulo = () => { cont.hidden = fimT() == null; cont.textContent = resto ? "Voltar ao trecho" : `Continuar a aula (${mmss(fimT() || 0)})`; cont.classList.remove("chama"); };
   const seguir = (sim) => { resto = sim; rotulo(); sim ? tocar(fimT(), null) : tocar(); };
-  const acertarSom = () => { trocar(som, somLigado ? "som" : "mudo", "Som").setAttribute("aria-pressed", String(somLigado)); if (pronto) somLigado ? pl.unMute() : pl.mute(); };
+  const acertarSom = () => { trocar(som, somLigado ? "som" : "mudo", "Som").setAttribute("aria-pressed", String(somLigado)); if (pronto) { mudo = !somLigado || !podeSom(); mudoEm = Date.now(); mudo ? pl.mute() : pl.unMute(); } };
+  // Quem liga o som pelo botão do próprio YouTube também quer o som nos próximos.
+  let mudo = true, mudoEm = 0, vigia = 0;
+  const vigiar = () => { clearInterval(vigia); vigia = setInterval(() => { if (!pronto || !p.tocando || Date.now() - mudoEm < 1500) return; const m = pl.isMuted?.(); if (m != null && m !== mudo) { mudo = m; ligarSom(!m); acertarSom(); } }, 700); };
+  p.acertarSom = acertarSom;
   let comeco = v.pular;
   const tocar = (de = comeco, ate) => { comeco = null; const c = de != null ? [de, ate] : corte(); pl.loadVideoById({ videoId: v.url.split("v=")[1].slice(0, 11), startSeconds: c?.[0] || 0, ...(c?.[1] ? { endSeconds: c[1] } : {}) }); acertarSom(); vel.acertar(); };
   const marca = (i) => () => {
@@ -356,8 +360,8 @@ function cartaoPronto(v) {
   quadro.append(caixa, el("div", { class: "comandos" }, vel, cont, botaoCheia(quadro, () => true)));
   contar(); acertarSom(); rotulo();
   n.entrar = async () => {
-    if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p;
-    if (pronto) { if (pl.getPlayerState?.() === 0) tocar(); else if (!p.tocando) pl.playVideo(); return; }
+    if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p; vigiar();
+    if (pronto) { acertarSom(); if (pl.getPlayerState?.() === 0) tocar(); else if (!p.tocando) pl.playVideo(); return; }
     if (pl) return;
     try {
       const Y = await carregarYT(); if (!querer || pl) return;
@@ -368,7 +372,7 @@ function cartaoPronto(v) {
         onError: () => { caixa.replaceChildren(el("p", {}, "Este vídeo não tocou aqui."), el("button", { onclick: () => proximoCartao(n) }, "Ver o próximo")); } } });
     } catch { caixa.replaceChildren(el("p", {}, "Sem conexão com o YouTube. Os exercícios funcionam mesmo assim."), el("button", { onclick: () => praticar(v.t) }, "Fazer exercícios")); }
   };
-  n.sair = () => { querer = false; if (pronto) p.parar(); };
+  n.sair = () => { querer = false; clearInterval(vigia); if (pronto) p.parar(); };
   return n;
 }
 function cartaoTrecho(c) {
@@ -379,9 +383,9 @@ function cartaoTrecho(c) {
     if (s > 1 && !vd.src.startsWith("blob:") && !(vd.seekable.length && vd.seekable.end(vd.seekable.length - 1) >= s)) try { const tocava = !vd.paused, b = await (await fetch(c.arquivo)).blob(); vd.src = URL.createObjectURL(b); await new Promise((ok) => vd.addEventListener("loadedmetadata", ok, { once: true })); vd.playbackRate = M.P.velocidade; if (tocava) vd.play().catch(() => {}); } catch {}
     vd.currentTime = s; andar();
   };
-  const vd = el("video", { src: c.arquivo, playsinline: true, preload: "metadata", "aria-label": c.titulo, onclick: pausa }), leg = el("div", { class: "leg" }, c.resumo || "");
-  const p = { get tocando() { return !vd.paused; }, parar() { vd.pause(); }, pausar() { vd.pause(); } };
-  const som = acao("mudo", "Som", () => { somLigado = !somLigado; acertar(); }), acertar = () => { vd.muted = !somLigado; trocar(som, somLigado ? "som" : "mudo", "Som").setAttribute("aria-pressed", String(somLigado)); };
+  const vd = el("video", { src: c.arquivo, playsinline: true, preload: "metadata", "aria-label": c.titulo }), leg = el("div", { class: "leg" }, c.resumo || "");
+  const p = { get tocando() { return !vd.paused; }, parar() { vd.pause(); }, pausar() { vd.pause(); }, acertarSom: () => acertar() };
+  const som = acao("mudo", "Som", () => { ligarSom(!somLigado); acertar(); }), acertar = () => { vd.muted = !somLigado || !podeSom(); trocar(som, somLigado ? "som" : "mudo", "Som").setAttribute("aria-pressed", String(somLigado)); };
   // Barra própria: tocar, avançar e voltar, velocidade e tela cheia.
   const toca = el("button", { "aria-label": "Tocar", onclick: pausa }, ic("assistir")), tempo = el("span", { class: "tempo" }, "0:00"), vel = seletorVelocidade((v) => { vd.defaultPlaybackRate = vd.playbackRate = v; });
   const linha = el("input", { type: "range", min: 0, max: 100, step: 0.1, value: 0, "aria-label": "Posição no vídeo", oninput: () => ir(+linha.value) }), marcas = el("div", { class: "marcas" });
@@ -390,11 +394,11 @@ function cartaoTrecho(c) {
     const l = (c.legendas || []).find((x) => vd.currentTime >= x[0] && vd.currentTime < x[1]), t = l ? l[2] : c.resumo || ""; if (leg.textContent !== t) leg.textContent = t;
   };
   vd.addEventListener("loadedmetadata", () => { linha.max = vd.duration; marcas.replaceChildren(...caps.filter(([s]) => s > 0).map(([s]) => el("i", { style: `left:${s / vd.duration * 100}%` }))); andar(); });
-  vd.addEventListener("timeupdate", andar); for (const e of ["play", "pause"]) vd.addEventListener(e, () => { toca.replaceChildren(ic(vd.paused ? "assistir" : "pausa")); toca.setAttribute("aria-label", vd.paused ? "Tocar" : "Pausar"); });
+  vd.addEventListener("timeupdate", andar); for (const e of ["play", "pause"]) vd.addEventListener(e, () => { toca.replaceChildren(ic(vd.paused ? "assistir" : "pausa")); toca.setAttribute("aria-label", vd.paused ? "Tocar" : "Pausar"); mostrarControles(); });
   vd.addEventListener("ended", () => marcarVisto(c)); acertar();
   const quadro = el("div", { class: "quadro" }), barra = el("div", { class: "comandos" }, toca, el("div", { class: "trilho" }, marcas, linha), tempo, vel, botaoCheia(quadro, () => vd.videoWidth > vd.videoHeight));
-  quadro.append(vd, ...(emPe ? [leg] : []), barra);
-  const n = el("article", { class: `card trecho ${emPe ? "vert " : ""}${area(c.t)}` }, quadro, el("div", { class: "palco" }, cabeca(c), el("h2", {}, c.titulo), !emPe && leg),
+  quadro.append(vd, leg, barra);
+  const n = el("article", { class: `card trecho imersivo ${emPe ? "vert " : ""}${area(c.t)}` }, quadro, el("div", { class: "palco" }, cabeca(c), el("h2", {}, c.titulo)),
     el("div", { class: "pe" }, c.idioma !== "sem fala" && som, acao("exercicio", "Exercício", () => { p.parar(); praticar(c.t, raiz(c)); }), bNota(c), acao("sobre", caps.length ? "Partes" : "Sobre", () => { p.parar(); detalhes(n, c, (s) => { ir(s); vd.play().catch(() => {}); }); })));
   n.entrar = () => { if (vista !== "videos") return; if (atual && atual !== p) atual.parar(); atual = p; acertar(); vel.acertar(); vd.play().catch(() => { vd.muted = true; vd.play().catch(() => {}); }); };
   n.sair = () => vd.pause();
@@ -402,6 +406,27 @@ function cartaoTrecho(c) {
 }
 const proximoCartao = (n) => { if (!n.nextElementSibling) encher(1); n.nextElementSibling?.scrollIntoView({ behavior: "smooth" }); };
 const cartaoSimples = (x) => x.quadros ? cartaoCena(x) : x.arquivo ? cartaoTrecho(x) : cartaoPronto(x);
+// ---------- Som e controles ----------
+// O som ligado vale para os próximos vídeos e para a próxima visita. O navegador só deixa tocar com som depois do primeiro toque na página.
+let mexeu = false, esperaToqueSom = false;
+const ligarSom = (v) => { somLigado = v; if (M.P.som !== v) escolher("som", v); };
+const podeSom = () => { const ok = navigator.userActivation?.hasBeenActive ?? mexeu; if (!ok && somLigado) { if (!esperaToqueSom) avisar("Toque na tela para ouvir."); esperaToqueSom = true; } return ok; };
+for (const e of ["pointerup", "keydown"]) addEventListener(e, () => { mexeu = true; if (esperaToqueSom) { esperaToqueSom = false; atual?.acertarSom?.(); } }, true);
+// Nos nossos vídeos os botões ficam por cima da imagem e somem sozinhos. No YouTube nada nosso pode cobrir o player, então eles ficam fora dele.
+let cartaoNaTela = null, tQuieto = 0;
+function mostrarControles() {
+  document.body.classList.remove("quieto"); clearTimeout(tQuieto);
+  if (!cartaoNaTela?.classList.contains("imersivo") || !M.P.sumirControles) return;
+  tQuieto = setTimeout(() => { if (vista !== "videos" || !cartaoNaTela) return; if (atual?.tocando && !$(".mais", cartaoNaTela)) document.body.classList.add("quieto"); else mostrarControles(); }, M.P.sumirControles * 1000);
+}
+function chegou(n) { cartaoNaTela = n; document.body.dataset.cartao = n.classList.contains("imersivo") ? "imersivo" : n.querySelector(".tela") ? "yt" : "fixo"; if (!n.classList.contains("imersivo") || !document.body.classList.contains("quieto")) mostrarControles(); }
+$("#feed").addEventListener("click", (e) => {
+  if (!cartaoNaTela?.contains(e.target)) return;
+  if (e.target.matches(".imersivo video") && !document.body.classList.contains("quieto") && atual?.tocando) { clearTimeout(tQuieto); document.body.classList.add("quieto"); } else mostrarControles();
+});
+for (const e of ["input", "focusin"]) document.addEventListener(e, (x) => { if (vista === "videos" && x.target.matches?.("button,input,select,textarea,a")) mostrarControles(); });
+document.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && vista === "videos") mostrarControles(); });
+new ResizeObserver(([x]) => document.documentElement.style.setProperty("--nav", x.target.offsetHeight + "px")).observe($("nav"));
 // ---------- Duas versões da mesma aula ----------
 // Um trecho com "de": "id da aula" é a versão alternativa daquela aula. O original nunca sai do lugar.
 const raiz = (x) => x.de || x.id, todosVideos = () => [...cenas, ...trechos, ...videos];
@@ -417,7 +442,7 @@ function cartaoDe(x) {
   const troca = el("div", { class: "versoes", role: "group", "aria-label": "Versão do vídeo" }, Object.entries({ original: "Original", alternativo: "Alternativo" }).map(([k, nome]) =>
     el("button", { "aria-pressed": String(v[k].id === x.id), onclick: () => {
       if (v[k].id === x.id) return;
-      n.sair?.(); olho.unobserve(n); const m = cartaoDe(v[k]); n.replaceWith(m); olho.observe(m); m.querySelector('.versoes [aria-pressed="true"]')?.focus({ preventScroll: true });
+      n.sair?.(); olho.unobserve(n); const m = cartaoDe(v[k]); n.replaceWith(m); olho.observe(m); chegou(m); m.querySelector('.versoes [aria-pressed="true"]')?.focus({ preventScroll: true });
     } }, nome)));
   (n.classList.contains("vert") ? n : $(".palco", n)).prepend(troca); n.classList.add("dupla"); return n;
 }
@@ -590,7 +615,7 @@ function novoCartao() {
 }
 // O rascunho pertence ao cartão que está na tela: saiu, fecha. Em tela cheia a página gira por baixo e isso não conta.
 const olho = new IntersectionObserver((es) => { if (document.fullscreenElement) return; for (const e of es) {
-  if (e.isIntersecting && e.intersectionRatio > .6) { e.target.entrar?.(); if (!e.target.nextElementSibling?.nextElementSibling) encher(2); }
+  if (e.isIntersecting && e.intersectionRatio > .6) { chegou(e.target); e.target.entrar?.(); if (!e.target.nextElementSibling?.nextElementSibling) encher(2); }
   else { if (e.target.classList.contains("folha")) Rascunho.fechar(); e.target.sair?.(); }
 } }, { root: $("#feed"), threshold: [0, .61] });
 function por(n) { if (n) { $("#feed").append(n); olho.observe(n); } }
@@ -619,7 +644,8 @@ function desenharAssuntos() {
 
 // ---------- Ajustes ----------
 // A tela é montada a partir de ajustes.json: parâmetro novo no arquivo aparece aqui sem mexer no código.
-const vestir = () => { const h = document.documentElement; h.dataset.visual = M.P.visual; h.style.setProperty("--z", M.P.tamanho / 100); };
+let somLido = false;
+const vestir = () => { if (!somLido) { somLigado = M.P.som; somLido = grupos.length > 0; } const h = document.documentElement; h.dataset.visual = M.P.visual; h.style.setProperty("--z", M.P.tamanho / 100); };
 const espelhar = () => { try { localStorage.setItem("aprender-ajustes", JSON.stringify(escolhas)); } catch {} };
 let gravando = 0, tGravar;
 function escolher(id, v) {
@@ -753,7 +779,7 @@ const vis0 = () => { const f = $("#feed"); const y = f.scrollTop + f.clientHeigh
 const VISTAS = ["videos", "exercicios", "assuntos", "pedir", "ajustes"];
 let vista = "";
 function mostrar(v) {
-  if (v === vista) return; vista = v; document.body.dataset.vista = v; navegando = true; Rascunho.fechar(); navegando = false; $("#aviso").classList.remove("v");
+  if (v === vista) return; vista = v; document.body.dataset.vista = v; document.body.classList.remove("quieto"); navegando = true; Rascunho.fechar(); navegando = false; $("#aviso").classList.remove("v");
   if (v !== "videos" && atual?.tocando) atual.pausar();
   for (const x of VISTAS) { $("#" + x).hidden = x !== v; const a = $(`nav a[href="#${x}"]`); x === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
   if (v === "exercicios" && !$("#ex .q")) exInicio(); if (v === "videos") vis0()?.entrar?.(); if (v === "assuntos") desenharAssuntos(); if (v === "ajustes") desenharAjustes();
@@ -762,7 +788,7 @@ const daHash = () => VISTAS.includes(location.hash.slice(1)) ? location.hash.sli
 function ir(v) { mostrar(v); if (location.hash !== "#" + v) history.state?.camada ? history.replaceState(null, "", "#" + v) : location.hash = v; }
 function redesenhar() {
   selo(); if (vista === "assuntos") desenharAssuntos(); if (vista === "ajustes") desenharAjustes(); if (vista === "exercicios" && !$("#ex .q")) exInicio();
-  if (!somLigado && $("#feed").scrollTop < 5 && !$("#feed .res") && vista === "videos") { atual?.parar(); $("#feed").replaceChildren(); naTela.length = 0; nCartao = 0; encher(4); }
+  if (!mexeu && $("#feed").scrollTop < 5 && !$("#feed .res") && vista === "videos") { atual?.parar(); $("#feed").replaceChildren(); naTela.length = 0; nCartao = 0; encher(4); }
 }
 // Endereço #v=aula&t=segundo abre direto naquela aula.
 function porLink() {
