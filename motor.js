@@ -59,14 +59,16 @@
     if (certo) t.p += (1 - t.p) * [P.ganho1, P.ganho2, P.ganho3][d] / 100 * f * (q.opcoes?.length === 2 ? 0.7 : 1);
     else { t.p = atual(t, agora); t.p -= t.p * [P.perda1, P.perda2, P.perda3][d] / 100 * f; } // errar confirma o esquecimento
     const outroDia = !t.ult || new Date(t.ult).toDateString() !== new Date(agora).toDateString();
-    if (!certo) t.s = 0;
-    else if (outroDia && t.n && venc && f) t.s = Math.min(6, t.s + 1);
+    // Resposta antiga, vinda de outro aparelho, conta no domínio mas não mexe no calendário de revisão.
+    const antiga = t.ult > agora;
+    if (!certo) { if (!antiga) t.s = 0; }
+    else if (!antiga && outroDia && t.n && venc && f) t.s = Math.min(6, t.s + 1);
     if (f) t.n++;
     t.ok += certo ? 1 : 0;
     t.tot = (t.tot || 0) + 1;
-    if (!certo || !t.ult || (venc && f)) t.ult = agora; // acerto adiantado não adia a revisão
+    if (!antiga && (!certo || !t.ult || (venc && f))) t.ult = agora; // acerto adiantado não adia a revisão
     e.t[q.t] = t;
-    e.q[q.id] = { n: (ant?.n || 0) + 1, ok: certo, ult: agora, val: f ? agora : base };
+    e.q[q.id] = ant?.ult > agora ? { ...ant, n: ant.n + 1 } : { n: (ant?.n || 0) + 1, ok: certo, ult: agora, val: f ? agora : base };
     e.log.push([agora, q.id, certo ? 1 : 0]);
     if (e.log.length > 400) e.log.splice(0, e.log.length - 400);
     return t;

@@ -56,6 +56,8 @@ function subirLogo() { if (!conta) return; clearTimeout(tSubir); tSubir = setTim
 async function sincronizar() {
   if (!conta) return; if (subindo) { denovo = true; return; } subindo = true; clearTimeout(tSubir);
   try {
+    // O que foi feito na versão do Claude chega por uma cópia separada, gravada pelos agentes.
+    let ponte = null; try { ponte = JSON.parse((await nuvem.ler("pontes/claude"))?.progresso || "null"); } catch {}
     await nuvem.trocar((r) => {
       let em = +localStorage.getItem("aprender-ajustes-em") || 0, a = null;
       if (r) {
@@ -64,6 +66,7 @@ async function sincronizar() {
         if (a && a.em > em) { em = a.em; estado.conc = a.conc; estado.auto = a.auto; escolhas = a.valores || {}; M.ajustar(grupos, escolhas); espelhar(); localStorage.setItem("aprender-ajustes-em", em); }
         guardarAqui();
       }
+      if (ponte) { M.juntar(estado, ponte, questoes); M.liberar(estado, assuntos); guardarAqui(); }
       return { progresso: JSON.stringify(estado), ajustes: JSON.stringify({ em, conc: estado.conc, auto: estado.auto, valores: escolhas }), atualizado: Date.now() };
     });
     selo(); mostrarNuvem("Salvo na sua conta às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".");
@@ -108,6 +111,14 @@ async function ligarBanco() {
     if (s.metadata.hasPendingWrites || gravando) return;
     escolhas = s.exists ? { ...s.data().valores } : {}; M.ajustar(grupos, escolhas); espelhar();
     if (vista === "ajustes" && !$("#aj").contains(document.activeElement)) desenharAjustes();
+  }, () => {});
+  // O que foi feito na versão web chega por estado/daweb, gravado pelos agentes. Junta sem apagar nada.
+  db.doc("estado/daweb").onSnapshot(async (s) => {
+    if (!s.exists) return; let w; try { w = JSON.parse(s.data().progresso); } catch { return; }
+    for (let i = 0; !carregado && i < 60; i++) await new Promise((r) => setTimeout(r, 500));
+    if (!carregado) return;
+    const copia = normal(estado); M.juntar(copia, w, questoes); M.liberar(copia, assuntos);
+    if (JSON.stringify(copia) !== JSON.stringify(normal(estado))) mudar((e) => { M.juntar(e, w, questoes); M.liberar(e, assuntos); });
   }, () => {});
   db.collection("conteudo").onSnapshot((s) => {
     for (const d of s.docs) {
@@ -514,7 +525,7 @@ function desenharAjustes() {
 }
 function levar() {
   const cx = el("textarea", { id: "cod", rows: 3, placeholder: "Cole aqui o código copiado na outra versão", "aria-label": "Código do progresso" });
-  return el("details", { class: "prop" }, el("summary", {}, "Levar progresso para a outra versão"), el("p", { class: "nota" }, "O código junta as respostas dos dois lados, sem apagar nada."),
+  return el("details", { class: "prop" }, el("summary", {}, "Levar progresso para a outra versão"), el("p", { class: "nota" }, WEB && conta ? "Com a conta ligada, os agentes juntam os dois lados a cada lembrete. Use o código só se quiser juntar agora. Nada é apagado." : "O código junta as respostas dos dois lados, sem apagar nada."),
     el("button", { onclick: async () => { const { log, v_, t, cortes, cem, av, avx } = estado, c = JSON.stringify({ log, v_, t, cortes, cem, av, avx }); try { await navigator.clipboard.writeText(c); avisar("Código copiado."); } catch { cx.value = c; cx.select(); avisar("Copie o texto da caixa."); } } }, "Copiar código"), cx,
     el("button", { onclick: () => { let d; try { d = JSON.parse(cx.value); if (!Array.isArray(d.log)) throw 0; } catch { return avisar("Este código não é válido."); } let n = 0; mudar((e) => { n = M.juntar(e, d, questoes); }); avisar(`${n} respostas novas juntadas.`); } }, "Juntar progresso"));
 }
