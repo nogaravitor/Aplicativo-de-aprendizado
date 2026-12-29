@@ -83,6 +83,7 @@
   // Notas da pessoa (1 a 5). A nota vale para o item e, em parte, para os parecidos: mesmo canal, tipo ou origem.
   const chaves = (x) => (x.opcoes ? ["origem:" + x.origem, "prova:" + String(x.fonte?.nome || "").split(",")[0]]
     : ["tipo:" + (x.quadros ? "slide" : x.arquivo ? "trecho" : "aula"), x.canal && "canal:" + x.canal, x.idioma && "idioma:" + x.idioma]).filter(Boolean);
+  const tirarNota = (e, id, agora) => { delete e.av?.[id]; (e.avx ??= {})[id] = agora; }; // a marca impede a nota de voltar de outro aparelho
   const recusado = (e, id) => { const a = e.av?.[id]; return !!a && a.n <= P.notaEsconde; };
   function darNota(e, x, n, m, agora) { (e.av ??= {})[x.id] = { n, m, k: chaves(x), em: agora }; }
   function agrado(e, x) {
@@ -176,16 +177,18 @@
   // Junta o progresso de dois aparelhos refazendo, em ordem, as respostas que faltam.
   function juntar(e, outro, qs) {
     const tem = new Set(e.log.map((l) => l[0] + l[1])), por = new Map(qs.map((q) => [q.id, q]));
-    const faltam = (outro.log || []).filter((l) => Array.isArray(l) && Number.isFinite(l[0]) && por.has(l[1]) && !tem.has(l[0] + l[1])).sort((a, b) => a[0] - b[0]);
+    const corte0 = e.log.length >= 400 ? e.log[0][0] : 0; // o registro guarda 400 respostas; as mais antigas já foram contadas
+    const faltam = (outro.log || []).filter((l) => Array.isArray(l) && Number.isFinite(l[0]) && l[0] >= corte0 && por.has(l[1]) && !tem.has(l[0] + l[1])).sort((a, b) => a[0] - b[0]);
     for (const [quando, id, ok] of faltam) responder(e, por.get(id), !!ok, quando);
     e.log.sort((a, b) => a[0] - b[0]);
     for (const [k, v] of Object.entries(outro.v_ || {})) if (Number.isFinite(v)) e.v_[k] = Math.max(e.v_[k] || 0, v);
     for (const [k, t] of Object.entries(outro.t || {})) if (t?.aberto || Number.isFinite(t?.visto)) {
       const x = { ...topico(e, k) }; if (t.aberto) x.aberto = true; if (Number.isFinite(t.visto)) x.visto = Math.max(x.visto || 0, t.visto); e.t[k] = x;
     }
-    for (const [k, c] of Object.entries(outro.cortes || {})) e.cortes = { [k]: c, ...e.cortes };
-    for (const [k, a] of Object.entries(outro.av || {})) if (a?.n >= 1 && a.n <= 5 && !(e.av?.[k]?.em >= a.em)) (e.av ??= {})[k] = a;
+    for (const [k, c] of Object.entries(outro.cortes || {})) if (!e.cortes?.[k] || (outro.cem?.[k] || 0) > (e.cem?.[k] || 0)) { (e.cortes ??= {})[k] = c; if (outro.cem?.[k]) (e.cem ??= {})[k] = outro.cem[k]; }
+    for (const [k, t] of Object.entries(outro.avx || {})) if (Number.isFinite(t) && !(e.avx?.[k] >= t)) { (e.avx ??= {})[k] = t; if (e.av?.[k]?.em <= t) delete e.av[k]; }
+    for (const [k, a] of Object.entries(outro.av || {})) if (a?.n >= 1 && a.n <= 5 && !(e.av?.[k]?.em >= a.em) && !(e.avx?.[k] >= a.em)) (e.av ??= {})[k] = a;
     return faltam.length;
   }
-  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
+  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, tirarNota, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
 })(typeof window === "undefined" ? globalThis : window);

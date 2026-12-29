@@ -43,10 +43,44 @@ async function salvar() {
   while (sujo) {
     sujo = false;
     const copia = JSON.parse(JSON.stringify(estado));
-    try { if (db) await db.doc("estado/progresso").set(copia); else guardarAqui(); }
+    try { if (db) await db.doc("estado/progresso").set(copia); else { guardarAqui(); subirLogo(); } }
     catch (e) { sujo = true; guardarAqui(); avisar("Não consegui salvar agora. Tento de novo na próxima resposta."); break; }
   }
   salvando = false;
+}
+// ---------- Conta (só na versão web, se config.nuvem existir) ----------
+// O aparelho guarda sempre; a conta recebe a junção dos dois lados. Sem internet, sobe na próxima vez.
+let nuvem = null, conta = null, tSubir, subindo = false, denovo = false, estadoNuvem = "Abrindo sua conta…";
+const mostrarNuvem = (t) => { estadoNuvem = t; const p = $("#nuvem"); if (p) p.replaceWith(blocoNuvem()); };
+function subirLogo() { if (!conta) return; clearTimeout(tSubir); tSubir = setTimeout(sincronizar, 3000); }
+async function sincronizar() {
+  if (!conta) return; if (subindo) { denovo = true; return; } subindo = true; clearTimeout(tSubir);
+  try {
+    await nuvem.trocar((r) => {
+      let em = +localStorage.getItem("aprender-ajustes-em") || 0, a = null;
+      if (r) {
+        const base = normal(JSON.parse(r.progresso)); a = JSON.parse(r.ajustes || "null");
+        const { conc, auto } = estado; M.juntar(base, estado, questoes); M.liberar(base, assuntos); base.conc = conc; base.auto = auto; estado = base;
+        if (a && a.em > em) { em = a.em; estado.conc = a.conc; estado.auto = a.auto; escolhas = a.valores || {}; M.ajustar(grupos, escolhas); espelhar(); localStorage.setItem("aprender-ajustes-em", em); }
+        guardarAqui();
+      }
+      return { progresso: JSON.stringify(estado), ajustes: JSON.stringify({ em, conc: estado.conc, auto: estado.auto, valores: escolhas }), atualizado: Date.now() };
+    });
+    selo(); mostrarNuvem("Salvo na sua conta às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".");
+  } catch (e) { mostrarNuvem(e?.code === "permission-denied" ? "Esta conta não tem acesso. Saia e entre com a conta autorizada nas regras." : "Sem conexão com a conta. Tudo está guardado neste aparelho e sobe depois."); }
+  subindo = false; if (denovo) { denovo = false; subirLogo(); }
+}
+async function ligarNuvem() {
+  if (!WEB || !config.nuvem) return;
+  try { nuvem = await import("./nuvem.js"); nuvem.ligar(config.nuvem, (c) => { conta = c; mostrarNuvem(c ? "Salvando…" : ""); if (c) sincronizar(); }); }
+  catch { mostrarNuvem("Não consegui abrir a conta agora. Tudo está guardado neste aparelho."); }
+  addEventListener("online", sincronizar);
+  document.addEventListener("visibilitychange", () => sincronizar());
+}
+function blocoNuvem() {
+  const erro = { "auth/popup-blocked": "O navegador bloqueou a janela de entrada. Libere janelas pop-up para este site.", "auth/unauthorized-domain": "Falta autorizar este endereço no Firebase, em Authentication, Settings, Authorized domains." };
+  return el("div", { class: "prop", id: "nuvem" }, el("b", {}, "Minha conta"), el("p", { class: "nota", role: "status" }, estadoNuvem || "Entre para guardar progresso, notas e ajustes na sua conta."),
+    conta ? el("button", { onclick: () => nuvem.sair() }, "Sair") : nuvem && el("button", { class: "cheio", onclick: () => nuvem.entrar().catch((e) => { if (!/closed|cancelled/.test(e.code)) mostrarNuvem(erro[e.code] || `Não consegui entrar (${e.code || "erro"}).`); }) }, "Entrar com Google"));
 }
 const normal = (d) => ({ ...M.novo(), ...structuredClone(d) });
 async function ligarBanco() {
@@ -234,7 +268,7 @@ function minhasNotas() {
   const l = Object.entries(estado.av || {}).sort((a, b) => b[1].em - a[1].em), nome = (id) => { const x = [...cenas, ...trechos, ...videos, ...questoes].find((y) => y.id === id); return x ? x.titulo || x.enunciado.slice(0, 80) : "Item retirado"; };
   const d = el("details", { class: "prop", "data-g": "notas" }, el("summary", {}, `Minhas avaliações (${l.length})`),
     l.length ? l.slice(0, 60).map(([id, a]) => el("div", { class: "item" }, el("b", {}, "★".repeat(a.n) + "☆".repeat(5 - a.n)), " ", nome(id), a.m?.length ? el("div", { class: "nota" }, a.m.join(", ")) : "", M.recusado(estado, id) ? el("div", { class: "nota" }, "Escondido") : "",
-      el("button", { onclick: () => { mudar((e) => { delete e.av[id]; }); desenharAjustes(); } }, "Apagar nota"))) : el("p", { class: "nota" }, "Suas notas para vídeos e questões aparecem aqui."));
+      el("button", { onclick: () => { const t = Date.now(); mudar((e) => M.tirarNota(e, id, t)); desenharAjustes(); } }, "Apagar nota"))) : el("p", { class: "nota" }, "Suas notas para vídeos e questões aparecem aqui."));
   return d;
 }
 // Aula que só existe na conta (pedida ao Claude) vai com os próprios dados no endereço, porque a versão web não a conhece.
@@ -263,7 +297,7 @@ function cartaoPronto(v) {
   const marca = (i) => () => {
     if (!pronto) return; const s = Math.floor(pl.getCurrentTime()), c = [...(corte() || [0, null])]; c[i] = s;
     if (c[1] != null && c[1] <= c[0]) { if (i) return avisar("O fim precisa vir depois do início."); c[1] = null; }
-    mudar((e) => { (e.cortes ??= {})[v.id] = c; }); contar(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
+    const t = Date.now(); mudar((e) => { (e.cortes ??= {})[v.id] = c; (e.cem ??= {})[v.id] = t; }); contar(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
   };
   const n = el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, caixa, ...textos, info,
     ...outrasPartes(v, (s, f) => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; tocar(s, f); caixa.scrollIntoView({ block: "nearest" }); }),
@@ -444,7 +478,7 @@ function escolher(id, v) {
   M.ajustar(grupos, escolhas); espelhar(); selo(); gravarAjustes();
 }
 function gravarAjustes() {
-  if (WEB) return; clearTimeout(tGravar); gravando = 1;
+  if (WEB) { try { localStorage.setItem("aprender-ajustes-em", Date.now()); } catch {} subirLogo(); return; } clearTimeout(tGravar); gravando = 1;
   tGravar = setTimeout(async () => {
     try { if (!db) throw 0; await db.doc("config/ajustes").set({ valores: escolhas, atualizado: Date.now() }); }
     catch { avisar("Não consegui guardar o ajuste na sua conta. Ele vale só neste aparelho por enquanto."); }
@@ -466,8 +500,8 @@ function desenharAjustes() {
   const agora = Date.now(), abertos = comQuestao(), agoraP = el("p", { class: "nota" }), nBase = el("b");
   const contar = () => { nBase.textContent = `${Math.round((estado.conc ?? .7) * 100)}%`; agoraP.textContent = `Hoje o feed está em ${Math.round(M.fatia(estado, abertos, agora) * 100)}% concurso e ${100 - Math.round(M.fatia(estado, abertos, agora) * 100)}% outros temas.`; };
   const prop = el("div", { class: "prop" }, el("label", { for: "conc" }, "Parte do feed para concurso: ", nBase),
-    el("input", { type: "range", id: "conc", min: 0, max: 100, step: 5, value: Math.round((estado.conc ?? .7) * 100), oninput: (e) => { estado.conc = +e.target.value / 100; contar(); }, onchange: (e) => { const v = +e.target.value / 100; mudar((x) => { x.conc = v; }); } }),
-    el("label", { class: "chk" }, el("input", { type: "checkbox", id: "auto", checked: estado.auto !== false, onchange: (e) => { const v = e.target.checked; mudar((x) => { x.auto = v; }); contar(); } }), "Ajustar conforme meu desempenho"), agoraP);
+    el("input", { type: "range", id: "conc", min: 0, max: 100, step: 5, value: Math.round((estado.conc ?? .7) * 100), oninput: (e) => { estado.conc = +e.target.value / 100; contar(); }, onchange: (e) => { const v = +e.target.value / 100; if (WEB) gravarAjustes(); mudar((x) => { x.conc = v; }); } }),
+    el("label", { class: "chk" }, el("input", { type: "checkbox", id: "auto", checked: estado.auto !== false, onchange: (e) => { const v = e.target.checked; if (WEB) gravarAjustes(); mudar((x) => { x.auto = v; }); contar(); } }), "Ajustar conforme meu desempenho"), agoraP);
   contar();
   const abertosAntes = new Set([...document.querySelectorAll("#aj details[open]")].map((d) => d.dataset.g));
   const blocos = grupos.filter((g) => !WEB || g.onde !== "claude").map((g) => {
@@ -476,12 +510,12 @@ function desenharAjustes() {
     d.open = abertosAntes.has(g.grupo); return d;
   });
   const mn = minhasNotas(); mn.open = abertosAntes.has("notas");
-  $("#aj").replaceChildren(prop, mn, ...blocos, levar());
+  $("#aj").replaceChildren(...(WEB && config.nuvem ? [blocoNuvem()] : []), prop, mn, ...blocos, levar());
 }
 function levar() {
   const cx = el("textarea", { id: "cod", rows: 3, placeholder: "Cole aqui o código copiado na outra versão", "aria-label": "Código do progresso" });
   return el("details", { class: "prop" }, el("summary", {}, "Levar progresso para a outra versão"), el("p", { class: "nota" }, "O código junta as respostas dos dois lados, sem apagar nada."),
-    el("button", { onclick: async () => { const { log, v_, t, cortes, av } = estado, c = JSON.stringify({ log, v_, t, cortes, av }); try { await navigator.clipboard.writeText(c); avisar("Código copiado."); } catch { cx.value = c; cx.select(); avisar("Copie o texto da caixa."); } } }, "Copiar código"), cx,
+    el("button", { onclick: async () => { const { log, v_, t, cortes, cem, av, avx } = estado, c = JSON.stringify({ log, v_, t, cortes, cem, av, avx }); try { await navigator.clipboard.writeText(c); avisar("Código copiado."); } catch { cx.value = c; cx.select(); avisar("Copie o texto da caixa."); } } }, "Copiar código"), cx,
     el("button", { onclick: () => { let d; try { d = JSON.parse(cx.value); if (!Array.isArray(d.log)) throw 0; } catch { return avisar("Este código não é válido."); } let n = 0; mudar((e) => { n = M.juntar(e, d, questoes); }); avisar(`${n} respostas novas juntadas.`); } }, "Juntar progresso"));
 }
 async function avaliar(alvo, b) {
@@ -597,7 +631,7 @@ async function iniciar(antes) {
   listarAssuntos(); $("#pa").addEventListener("change", () => { $("#po").hidden = $("#pa").value !== OUTRO; });
   if (antes?.pt) { $("#pt").value = antes.pt; $("#pa").value = antes.pa; }
   if (WEB) { document.body.classList.add("web"); try { const s = localStorage.getItem("aprender"); if (s) estado = normal(JSON.parse(s)); } catch {} $("#fped").hidden = true; $("#pweb").hidden = false; }
-  const veio = /^#v=/.test(location.hash); encher(4); mostrar(daHash()); desenharEquipe([]); if (veio) porLink(); ligarBanco();
+  const veio = /^#v=/.test(location.hash); encher(4); mostrar(daHash()); desenharEquipe([]); if (veio) porLink(); ligarBanco(); ligarNuvem();
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pt: $("#pt").value, pa: $("#pa").value }));
