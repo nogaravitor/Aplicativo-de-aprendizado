@@ -176,7 +176,7 @@
       x.quadros.every((q) => txt(q.texto, 160) && txt(q.fala, 900) && visualOk(q.visual)) && x.fontes?.length && x.fontes.every((f) => txt(f.nome, 300) && https(f.url)));
     if (tipo === "questao") return !!([1, 2, 3].includes(x.dif) && txt(x.enunciado, 2500) && Array.isArray(x.opcoes) && x.opcoes.length >= 2 && x.opcoes.length <= 5 &&
       x.opcoes.every((o) => txt(o, 500)) && new Set(x.opcoes).size === x.opcoes.length && Number.isInteger(x.certa) && x.opcoes[x.certa] !== undefined && txt(x.explicacao, 2000) && txt(x.fonte?.nome, 300) && https(x.fonte.url));
-    if (tipo === "trecho") return !!(txt(x.titulo, 90) && (x.de === undefined || (txt(x.de, 80) && x.de !== x.id)) && [undefined, "vertical"].includes(x.formato) && /^clipes\/[\w-]+\.mp4$/.test(x.arquivo) && txt(x.licenca, 60) && !/ND/.test(x.licenca) && x.fontes?.length && x.fontes.every((f) => https(f.url)) && (x.legendas || []).every((l) => l.length === 3 && l[0] < l[1] && txt(l[2], 220)));
+    if (tipo === "trecho") return !!(txt(x.titulo, 90) && (x.de === undefined || (txt(x.de, 80) && x.de !== x.id)) && [undefined, "vertical"].includes(x.formato) && (x.capitulos || []).every((c) => c.length === 2 && c[0] >= 0 && txt(c[1], 60)) && /^clipes\/[\w-]+\.mp4$/.test(x.arquivo) && txt(x.licenca, 60) && !/ND/.test(x.licenca) && x.fontes?.length && x.fontes.every((f) => https(f.url)) && (x.legendas || []).every((l) => l.length === 3 && l[0] < l[1] && txt(l[2], 220)));
     if (x.inicio != null && !(Number.isInteger(x.inicio) && x.inicio >= 0 && (x.fim == null || (Number.isInteger(x.fim) && x.fim > x.inicio)))) return false;
     if (tipo === "video") return !!(txt(x.titulo, 200) && /^https:\/\/(www\.youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/.test(x.url));
     return false;
