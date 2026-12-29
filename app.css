@@ -140,3 +140,8 @@ body.web[data-cartao=yt][data-vista=videos] nav{left:var(--lp)}body.web[data-car
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .problema textarea{width:100%;margin:0 0 8px;font:inherit}.problema button{width:100%}
+
+.plano{background:var(--cx);border-radius:14px;padding:4px 14px;margin:0 0 12px}.plano>summary{display:grid;gap:5px;padding:12px 0;cursor:pointer;list-style:none;font-size:17px}.plano>summary::-webkit-details-marker{display:none}.plano .barra{background:var(--bg)}.etapas{margin:14px 0;padding-left:22px}.etapas li{padding:6px 0 12px}.etapas .feita::marker{content:"✓ "}.passo{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:6px 0 0;padding:8px 10px;text-align:left;background:var(--bg);font-size:15px;font-weight:500}.passo svg{flex:none;width:18px;height:18px}.passo span:first-of-type{flex:1;overflow-wrap:anywhere}.passo .nota{margin:0;flex:none}
+.idi{min-width:48px}
+.trecho .comandos{flex-wrap:wrap;row-gap:0}.trecho .trilho{order:-1;flex:1 0 100%;padding:0 6px}.trecho .trilho input{height:32px}.trecho .comandos .tempo{margin-right:auto}.trecho .leg{translate:0 -142px}.trecho .quadro:fullscreen .leg{translate:0 -88px}
+.plano>summary{position:relative;padding-right:28px}.plano>summary::after{position:absolute;right:8px;top:22px}

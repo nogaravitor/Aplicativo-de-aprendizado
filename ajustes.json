@@ -333,6 +333,28 @@
     "un": "%"
    },
    {
+    "id": "mistoLargura",
+    "nome": "Tamanho do original nos vídeos mistos",
+    "tipo": "numero",
+    "padrao": 100,
+    "min": 50,
+    "max": 100,
+    "passo": 5,
+    "un": "%",
+    "nota": "Parte da largura da tela que o vídeo original ocupa."
+   },
+   {
+    "id": "mistoMaximo",
+    "nome": "Máximo de animação nossa nos vídeos mistos",
+    "tipo": "numero",
+    "padrao": 90,
+    "min": 20,
+    "max": 100,
+    "passo": 5,
+    "un": "%",
+    "nota": "Quanto menos o original se mexe, mais animação nossa entra, até este limite."
+   },
+   {
     "id": "gerarQuestoes",
     "nome": "Máximo de questões por vez",
     "tipo": "numero",
@@ -354,6 +376,49 @@
     "tipo": "liga",
     "padrao": false,
     "nota": "Elas tocam dentro do aplicativo só na versão web. Aqui apareceriam como link."
+   }
+  ]
+ },
+ {
+  "grupo": "Planos de estudo",
+  "itens": [
+   {
+    "id": "plano",
+    "nome": "Plano que o feed segue",
+    "tipo": "escolha",
+    "padrao": "rodizio",
+    "opcoes": [
+     [
+      "rodizio",
+      "Todos, em rodízio"
+     ],
+     [
+      "petrobras",
+      "Petrobras: Eletrônica e Mecânica"
+     ],
+     [
+      "controle-univesp",
+      "Controle e Automação, como na Univesp"
+     ],
+     [
+      "calculo-mit",
+      "Cálculo 1: MIT com reforço"
+     ],
+     [
+      "nenhum",
+      "Nenhum"
+     ]
+    ]
+   },
+   {
+    "id": "pesoPlano",
+    "nome": "Parte do feed que vem do plano",
+    "tipo": "numero",
+    "padrao": 70,
+    "min": 0,
+    "max": 100,
+    "passo": 5,
+    "un": "%"
    }
   ]
  },
@@ -380,6 +445,23 @@
      ]
     ],
     "nota": "No cartão você troca de versão quando quiser."
+   },
+   {
+    "id": "idiomaConteudo",
+    "nome": "Idioma das legendas e do conteúdo gerado",
+    "tipo": "escolha",
+    "padrao": "pt",
+    "opcoes": [
+     [
+      "pt",
+      "Português"
+     ],
+     [
+      "original",
+      "Original da aula"
+     ]
+    ],
+    "nota": "No YouTube, depende de o autor ter publicado a legenda."
    },
    {
     "id": "som",
