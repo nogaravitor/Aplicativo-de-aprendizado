@@ -17,6 +17,7 @@
  {"id":"gerarQuestoes","nome":"Máximo de questões por vez","tipo":"numero","padrao":12,"min":0,"max":60,"passo":1,"un":""}]},
 {"grupo":"Feed","itens":[
  {"id":"exercicioACada","nome":"Um exercício a cada","tipo":"numero","padrao":3,"min":2,"max":20,"passo":1,"un":"cartões"},
+ {"id":"pesoProvas","nome":"Seguir o que mais cai nas provas","tipo":"numero","padrao":50,"min":0,"max":100,"passo":10,"un":"%"},
  {"id":"pesoTrecho","nome":"Preferência por trechos de vídeo","tipo":"numero","padrao":6,"min":0,"max":10,"passo":0.5,"un":""},
  {"id":"pesoYoutube","nome":"Preferência por aulas do YouTube","tipo":"numero","padrao":3,"min":0,"max":10,"passo":0.5,"un":""},
  {"id":"aulaLonga","nome":"Aula sem trecho é longa a partir de","tipo":"numero","padrao":15,"min":3,"max":120,"passo":1,"un":"min"},

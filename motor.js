@@ -2,7 +2,7 @@
 (function (g) {
   const DIA = 864e5;
   // Todos os parâmetros vêm de ajustes.json; aqui ficam só os valores usados se o arquivo não carregar.
-  const P = { abre: 50, minResp: 6, revisaoDias: 3, revisaoVezes: 2, revisaoMax: 180, repetirDias: 3, faceis: 58, medias: 30, ganho1: 12, ganho2: 20, ganho3: 28, perda1: 30, perda2: 20, perda3: 12 };
+  const P = { abre: 50, minResp: 6, revisaoDias: 3, revisaoVezes: 2, revisaoMax: 180, repetirDias: 3, faceis: 58, medias: 30, ganho1: 12, ganho2: 20, ganho3: 28, perda1: 30, perda2: 20, perda3: 12, pesoProvas: 50 };
   // Junta os padrões com o que a pessoa escolheu; valor fora do permitido volta ao limite.
   function ajustar(grupos, escolhas = {}) {
     for (const i of grupos.flatMap((g) => g.itens)) {
@@ -95,7 +95,10 @@
     const l = lista.filter((a) => a.id !== evitar);
     const base = l.length ? l : lista;
     const f = fatia(e, lista, agora), tot = { true: 0, false: 0 };
-    const w = base.map((a) => { const x = peso(e, a, agora) * extra(a); tot[!!a.concurso] += x; return x; });
+    // Entre os assuntos de concurso, pesa mais o que caiu mais nas provas lidas pelo Analista de provas.
+    const pv = lista.filter((a) => a.concurso), media = pv.reduce((s, a) => s + (a.prova || 0), 0) / (pv.length || 1);
+    const cai = (a) => a.concurso && media ? Math.max(0.1, 1 + P.pesoProvas / 100 * ((a.prova || 0) / media - 1)) : 1;
+    const w = base.map((a) => { const x = peso(e, a, agora) * extra(a) * cai(a); tot[!!a.concurso] += x; return x; });
     return sortear(base, base.map((a, i) => (a.concurso ? f : 1 - f) * w[i] / (tot[!!a.concurso] || 1)), r);
   }
   const revisoes = (e, assuntos, agora) => assuntos.filter((a) => vencido(topico(e, a.id), agora))

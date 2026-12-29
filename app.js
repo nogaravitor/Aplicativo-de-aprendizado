@@ -381,7 +381,7 @@ function desenharAssuntos() {
     return [el("div", { class: "area " + k }, el("h2", {}, nome)), ...assuntos.filter((a) => area(a.id) === k).flatMap((a) => {
       const t = M.topico(estado, a.id), p = t.n ? Math.round(M.atual(t, agora) * 100) : 0, ab = M.aberto(estado, a), r = [];
       if (a.sub !== sub) r.push(el("h3", {}, sub = a.sub));
-      if (!questoes.some((q) => q.t === a.id)) { r.push(el("div", { class: "tp" }, el("div", {}, el("span", {}, a.nome), el("span", { class: "nota" }, "Em preparação")))); return r; }
+      if (!questoes.some((q) => q.t === a.id)) { r.push(el("div", { class: "tp" }, el("div", {}, el("span", {}, a.nome), el("span", { class: "nota" }, [...cenas, ...trechos, ...videos].some((x) => serve(x) && x.t === a.id) ? "Só vídeos por enquanto" : "Em preparação")))); return r; }
       r.push(el("div", { class: "tp" }, el("div", {}, el("span", {}, a.nome), el("span", {}, !ab ? "Bloqueado" : t.n ? p + "%" : "Novo")),
         ab ? el("div", { class: "barra" }, el("i", { style: `width:${p}%` })) : el("div", {}, el("p", { class: "nota" }, `Libera com ${M.P.abre}% e ${M.P.minResp} questões em ${a.pre.map((x) => as(x).nome).join(" e ")}.`), el("button", { onclick: () => teste(a) }, "Já sei isso: fazer teste")),
         ab && el("div", { class: "linha", style: "margin:8px 0 0" }, el("button", { onclick: () => praticar(a.id) }, "Praticar"), el("button", { onclick: () => { ir("pedir"); $("#pa").value = a.id; $("#pt").focus(); } }, "Pedir mais"),
