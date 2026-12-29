@@ -20,15 +20,16 @@
  {"id":"silencioDe","nome":"Silêncio começa às","tipo":"numero","padrao":22,"min":0,"max":23,"passo":1,"un":"h"},
  {"id":"silencioAte","nome":"Silêncio termina às","tipo":"numero","padrao":7,"min":0,"max":23,"passo":1,"un":"h"}]},
 {"grupo":"Geração automática","onde":"claude","itens":[
- {"id":"gerar","nome":"Criar conteúdo antes de o limite reiniciar","tipo":"liga","padrao":false},
+ {"id":"gerar","nome":"Criar conteúdo automaticamente","tipo":"liga","padrao":false},
  {"id":"gerarQuando","nome":"Qual limite acompanhar","tipo":"escolha","padrao":"semana","opcoes":[["semana","Semanal"],["sessao","De 5 horas"],["ambos","Os dois"]]},
  {"id":"semanaDia","nome":"Dia em que o limite semanal reinicia","tipo":"escolha","padrao":"","opcoes":[["","Não informado"],["0","Domingo"],["1","Segunda"],["2","Terça"],["3","Quarta"],["4","Quinta"],["5","Sexta"],["6","Sábado"]]},
  {"id":"semanaHora","nome":"Hora em que o limite semanal reinicia","tipo":"numero","padrao":12,"min":0,"max":23,"passo":1,"un":"h"},
- {"id":"gerarAntes","nome":"Começar quanto tempo antes","tipo":"numero","padrao":60,"min":15,"max":720,"passo":15,"un":"min"},
- {"id":"gerarVideos","nome":"Máximo de vídeos por vez","tipo":"numero","padrao":4,"min":0,"max":30,"passo":1,"un":""},
- {"id":"alternativaSegundos","nome":"Duração da versão alternativa","tipo":"numero","padrao":150,"min":40,"max":240,"passo":10,"un":"s"},
+ {"id":"gerarAntes","nome":"Limite semanal: começar quanto tempo antes de reiniciar","tipo":"numero","padrao":60,"min":15,"max":720,"passo":15,"un":"min"},
+ {"id":"gerarDepois","nome":"Limite de 5 horas: começar quanto tempo depois de reiniciar","tipo":"numero","padrao":10,"min":5,"max":240,"passo":5,"un":"min"},
+ {"id":"gerarVideos","nome":"Máximo de vídeos por vez","tipo":"numero","padrao":8,"min":0,"max":30,"passo":1,"un":""},
+ {"id":"alternativaSegundos","nome":"Duração da versão alternativa","tipo":"numero","padrao":240,"min":40,"max":420,"passo":10,"un":"s"},
  {"id":"parcelaAlternativa","nome":"Parte dos vídeos novos que é versão alternativa de uma aula","tipo":"numero","padrao":20,"min":0,"max":100,"passo":5,"un":"%"},
- {"id":"gerarQuestoes","nome":"Máximo de questões por vez","tipo":"numero","padrao":12,"min":0,"max":60,"passo":1,"un":""}]},
+ {"id":"gerarQuestoes","nome":"Máximo de questões por vez","tipo":"numero","padrao":24,"min":0,"max":60,"passo":1,"un":""}]},
 {"grupo":"YouTube","onde":"claude","itens":[
  {"id":"youtubeNoClaude","nome":"Mostrar as aulas do YouTube no feed desta versão","tipo":"liga","padrao":false,"nota":"Elas tocam dentro do aplicativo só na versão web. Aqui apareceriam como link."}]},
 {"grupo":"Feed","itens":[
