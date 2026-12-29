@@ -1,0 +1,84 @@
+{
+ "_leia": "Experimento E006 (agentes/metodologia/experimentos/E006.md). grupo com: pausa em 'em' (segundo em que começa a parte seguinte) e faz a pergunta. grupo sem: nada muda. 'medir' são as questões que contam na comparação; a pergunta do meio nunca conta. Sorteio com semente 20261229: não troque o grupo.",
+ "aulas": {
+  "v-calc2-m1": {
+   "grupo": "com",
+   "em": 271,
+   "pergunta": "q-vetorial-g1",
+   "medir": [
+    "q-vetorial-g2"
+   ]
+  },
+  "v-numerico-c1": {
+   "grupo": "sem",
+   "em": 153,
+   "pergunta": "q-numerico-g1",
+   "medir": [
+    "q-numerico-g3",
+    "q-numerico-g4"
+   ]
+  },
+  "v-calc1-t2": {
+   "grupo": "com",
+   "em": 284,
+   "pergunta": "q-calc1-v1",
+   "medir": [
+    "q-calc1-v3",
+    "q-calc1-v2",
+    "q-calc1-2"
+   ]
+  },
+  "v-mec-t1": {
+   "grupo": "sem",
+   "em": 433,
+   "pergunta": "q-mec-1",
+   "medir": [
+    "q-mec-2",
+    "q-dinamica-1"
+   ]
+  },
+  "v-penal-t1": {
+   "grupo": "com",
+   "em": 257,
+   "pergunta": "q-penal-1",
+   "medir": [
+    "q-penal-v1"
+   ]
+  },
+  "v-plana-t2": {
+   "grupo": "sem",
+   "em": 394,
+   "pergunta": "q-plana-2",
+   "medir": [
+    "q-plana-4",
+    "q-plana-v1"
+   ]
+  },
+  "v-po-c2": {
+   "grupo": "com",
+   "em": 224,
+   "pergunta": "q-po-i1",
+   "medir": [
+    "q-po-g5",
+    "q-po-g4"
+   ]
+  },
+  "v-mecflu-t1": {
+   "grupo": "sem",
+   "em": 292,
+   "pergunta": "q-mecflu-k1",
+   "medir": [
+    "q-mecflu-k2"
+   ]
+  },
+  "v-robotica-c3": {
+   "grupo": "com",
+   "em": 234,
+   "pergunta": "q-robotica-h5",
+   "medir": [
+    "q-robotica-h6",
+    "q-robotica-f1"
+   ]
+  }
+ }
+}

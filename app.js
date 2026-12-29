@@ -62,14 +62,14 @@ const mostrarNuvem = (t) => { estadoNuvem = t; const p = $("#nuvem"); if (p) p.r
 // Depois de juntar, a aba aberta mostra os valores novos, sem interromper quem está digitando ou respondendo.
 function atualizarTela() {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
-  if (vista === "ajustes") desenharAjustes(); else if (vista === "assuntos") desenharAssuntos(); else if (vista === "exercicios" && $("#exa")) exInicio();
+  if (vista === "ajustes") desenharAjustes(); else if (vista === "assuntos") desenharAssuntos(!!$("#perguntas [data-fim], #perguntas .livre:not([hidden])")); else if (vista === "exercicios" && $("#exa")) exInicio();
 }
 function subirLogo() { if (!conta) return; clearTimeout(tSubir); tSubir = setTimeout(sincronizar, 3000); }
 async function sincronizar() {
   if (!conta) return; if (subindo) { denovo = true; return; } subindo = true; clearTimeout(tSubir);
   try {
     // O que foi feito na versão do Claude chega por uma cópia separada, gravada pelos agentes.
-    let ponte = null; try { ponte = JSON.parse((await nuvem.ler("pontes/claude"))?.progresso || "null"); } catch {}
+    let ponte = null; try { const d = await nuvem.ler("pontes/claude"); ponte = JSON.parse(d?.progresso || "null"); juntarPerguntas(JSON.parse(d?.perguntas || "[]")); } catch {}
     await nuvem.trocar((r) => {
       let em = +localStorage.getItem("aprender-ajustes-em") || 0, a = null;
       if (r) {
@@ -154,6 +154,7 @@ async function ligarBanco() {
     }
   }, () => {});
   db.collection("pedidos").onSnapshot((s) => desenharPedidos(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {});
+  db.doc("config/perguntas").onSnapshot((s) => { if (!s.exists) return; juntarPerguntas(s.data().lista); selo(); if (vista === "assuntos" && !$("#perguntas textarea:focus")) desenharPerguntas(); }, () => {});
   db.collection("relatos").onSnapshot((s) => desenharEquipe(s.docs.map((d) => d.data())), () => {});
 }
 
@@ -284,10 +285,10 @@ function outrasPartes(v, ir) {
     l.length > 1 && el("details", { class: "partes" }, el("summary", {}, `Outras partes da aula (${l.length})`), el("div", {}, ...l.map(([s, n], i) => b(s, l[i + 1]?.[0] ?? null, el("b", {}, mmss(s)), " " + n))), el("p", { class: "tr" }, `Fonte: ${TEMPOS[v.tempos]}.`))].filter(Boolean);
 }
 // ---------- Avaliação do conteúdo ----------
-function notas(x) {
+function notas(x, onde) {
   const cx = el("div", { class: "notas" }), parte = el("div"), tipo = x.opcoes ? "questao" : "video";
   const des = () => {
-    const a = estado.av?.[x.id], por = (n, m) => { const t = Date.now(); mudar((e) => M.darNota(e, x, n, m, t)); des(); };
+    const a = estado.av?.[x.id], por = (n, m) => { const t = Date.now(); mudar((e) => M.darNota(e, x, n, m, t, onde)); des(); };
     parte.replaceChildren(el("p", {}, a ? "Sua nota" : `O que você achou ${x.opcoes ? "desta questão" : "deste vídeo"}?`),
       el("div", { class: "estrelas" }, [1, 2, 3, 4, 5].map((n) => el("button", { type: "button", class: a && n <= a.n && "c", "aria-pressed": String(a?.n === n), "aria-label": `Nota ${n} de 5`, onclick: () => por(n, a?.m || []) }, a && n <= a.n ? "★" : "☆"))),
       a ? el("div", { class: "motivos" }, (config.motivos?.[tipo] || []).map((t) => { const tem = a.m?.includes(t); return el("button", { type: "button", class: tem && "c", "aria-pressed": String(!!tem), onclick: () => por(a.n, tem ? a.m.filter((y) => y !== t) : [...(a.m || []), t]) }, t); })) : "",
@@ -295,14 +296,21 @@ function notas(x) {
   };
   // O texto fica fora da parte redesenhada: tocar numa estrela não apaga o que está sendo escrito.
   const max = M.P.problemaLetras, caixa = el("textarea", { rows: 3, maxlength: max, "aria-label": "Descreva seu problema", placeholder: x.opcoes ? "Ex.: não entendi o que a figura mostra" : "Ex.: o trecho começa no meio da frase" });
-  const guardado = () => estado.rel?.[x.id]?.d || "", bt = el("button", { type: "button", onclick: () => { const t = Date.now(); mudar((e) => M.descrever(e, x, caixa.value, t)); caixa.value = guardado(); ver(); recado.textContent = guardado() ? "Guardado. Os agentes leem na próxima revisão." : "Texto apagado."; } }, "Enviar"), recado = el("p", { class: "nota", role: "status" });
+  const guardado = () => estado.rel?.[x.id]?.d || "", bt = el("button", { type: "button", onclick: () => { const t = Date.now(); mudar((e) => M.descrever(e, x, caixa.value, t, onde)); caixa.value = guardado(); ver(); recado.textContent = guardado() ? "Guardado. Os agentes leem na próxima revisão." : "Texto apagado."; } }, "Enviar"), recado = el("p", { class: "nota", role: "status" });
   const ver = () => { bt.disabled = caixa.value.trim() === guardado(); bt.textContent = guardado() ? "Atualizar" : "Enviar"; };
   caixa.value = guardado(); caixa.addEventListener("input", () => { recado.textContent = ""; ver(); }); ver();
   des(); cx.append(parte, el("div", { class: "problema" }, el("p", {}, "Descreva seu problema"), caixa, bt, recado)); return cx;
 }
+// O relato guarda o que estava tocando: arquivo, voz e segundo. Assim o defeito leva à gravação certa, mesmo que ela seja trocada depois.
+function ondeEstava(n, x) {
+  if (x.quadros) return { voz: "aparelho" };
+  const vd = n.querySelector("video"), arquivo = vd?.getAttribute("src"); if (!arquivo) return;
+  const c = trechos.find((y) => y.arquivo === arquivo || y.outro?.arquivo === arquivo), voz = c && (c.arquivo === arquivo ? c.voz : c.outro.voz);
+  return { arquivo, s: Math.floor(vd.currentTime), ...(voz ? { voz } : {}) };
+}
 function avaliarVideo(n, x) {
   if (atual?.tocando) atual.pausar();
-  n.querySelector(".mais")?.remove(); const d = el("div", { class: "mais" }, el("h3", { style: "margin-top:0" }, x.titulo), notas(x), el("div", { class: "linha" }, el("button", { onclick: () => { d.remove(); const a = estado.av?.[x.id], b = n.querySelector(".bnota"); if (a && b) trocar(b, "estrela", `Nota ${a.n}`); } }, "Fechar")));
+  n.querySelector(".mais")?.remove(); const d = el("div", { class: "mais" }, el("h3", { style: "margin-top:0" }, x.titulo), notas(x, ondeEstava(n, x)), el("div", { class: "linha" }, el("button", { onclick: () => { d.remove(); const a = estado.av?.[x.id], b = n.querySelector(".bnota"); if (a && b) trocar(b, "estrela", `Nota ${a.n}`); } }, "Fechar")));
   n.append(d);
 }
 const bNota = (x) => acao("estrela", estado.av?.[x.id] ? `Nota ${estado.av[x.id].n}` : "Avaliar", (ev) => avaliarVideo(ev.currentTarget.closest(".card"), x), { class: "bnota" });
@@ -316,7 +324,7 @@ function minhasNotas() {
   return d;
 }
 // Aula que só existe na conta (pedida ao Claude) vai com os próprios dados no endereço, porque a versão web não a conhece.
-let planos = [], fixos = new Set(), doArquivo = new Set();
+let planos = [], perguntas = [], meios = {}, fixos = new Set(), doArquivo = new Set();
 const idYT = (v) => v.url.split("v=")[1]?.slice(0, 11) || "";
 const naWeb = (v, s) => `${config.versaoWeb}#` + new URLSearchParams({ v: v.id, ...(s != null ? { t: s } : {}), ...(fixos.has(v.id) ? {} : { yt: idYT(v), n: v.titulo, a: v.t }) });
 let yt = null;
@@ -345,7 +353,17 @@ function cartaoPronto(v) {
   const acertarSom = () => { trocar(som, somLigado ? "som" : "mudo", "Som").setAttribute("aria-pressed", String(somLigado)); if (pronto) { mudo = !somLigado || !podeSom(); mudoEm = Date.now(); mudo ? pl.mute() : pl.unMute(); } };
   // Quem liga o som pelo botão do próprio YouTube também quer o som nos próximos.
   let mudo = true, mudoEm = 0, vigia = 0;
-  const vigiar = () => { clearInterval(vigia); vigia = setInterval(() => { if (!pronto || !p.tocando || Date.now() - mudoEm < 1500) return; const m = pl.isMuted?.(); if (m != null && m !== mudo) { mudo = m; ligarSom(!m); acertarSom(); } }, 700); };
+  // Pergunta no meio (meio.json, experimento E006): o vídeo pausa e a pergunta vem abaixo do player, nunca sobre ele.
+  const meio = M.P.meio && (v.duracao || 0) >= M.P.meioMinimo && meios.aulas?.[v.id], guardarMeio = (x) => mudar((e) => { (e.meio ??= {})[v.id] = { g: meio.grupo, ...e.meio[v.id], ...x }; }); let antesT = null;
+  const olharMeio = () => {
+    const t = pl.getCurrentTime?.() || 0, a = antesT, m = estado.meio?.[v.id]; antesT = t; if (!m?.ini) guardarMeio({ ini: Date.now() });
+    if (meio.grupo !== "com" || m?.r || a == null || a >= meio.em || t < meio.em || t - a > 4) return;
+    const q = questoes.find((x) => x.id === meio.pergunta); if (!q) return; const fimMeio = (r) => { caixaMeio.remove(); guardarMeio({ r }); }, seguirV = () => { caixaMeio.remove(); querer = true; pl.playVideo(); };
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); p.pausar();
+    const caixaMeio = el("div", { class: "meio" }, el("button", { onclick: () => { fimMeio("pulou"); seguirV(); } }, "Pular"), cartaoQuestao(q, seguirV, { texto: "Sobre a parte que acabou", seguir: "Continuar o vídeo", marca: "meio", plano: planoDe.get(v.id), respondeu: () => { guardarMeio({ r: "respondeu" }); caixaMeio.firstChild.remove(); } }));
+    n.querySelector(".palco").prepend(caixaMeio); caixaMeio.scrollIntoView({ block: "nearest" });
+  };
+  const vigiar = () => { clearInterval(vigia); vigia = setInterval(() => { if (meio && pronto && p.tocando) olharMeio(); if (!pronto || !p.tocando || Date.now() - mudoEm < 1500) return; const m = pl.isMuted?.(); if (m != null && m !== mudo) { mudo = m; ligarSom(!m); acertarSom(); } }, 700); };
   p.acertarSom = acertarSom;
   let comeco = v.pular;
   const tocar = (de = comeco, ate) => { comeco = null; const c = de != null ? [de, ate] : corte(); pl.loadVideoById({ videoId: v.url.split("v=")[1].slice(0, 11), startSeconds: c?.[0] || 0, ...(c?.[1] ? { endSeconds: c[1] } : {}) }); acertarSom(); vel.acertar(); };
@@ -371,7 +389,7 @@ function cartaoPronto(v) {
       const alvo = el("div"); caixa.replaceChildren(alvo);
       pl = new Y.Player(alvo, { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0, fs: 0, origin: location.origin, ...(estrangeira ? { hl: "pt", cc_load_policy: 1, cc_lang_pref: emOriginal() ? v.idioma : "pt" } : {}) }, events: {
         onReady: () => { pronto = true; if (querer) tocar(); },
-        onStateChange: (e) => { if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
+        onStateChange: (e) => { if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
         onError: () => { caixa.replaceChildren(el("p", {}, "Este vídeo não tocou aqui."), el("button", { onclick: () => proximoCartao(n) }, "Ver o próximo")); } } });
     } catch { caixa.replaceChildren(el("p", {}, "Sem conexão com o YouTube. Os exercícios funcionam mesmo assim."), el("button", { onclick: () => praticar(v.t) }, "Fazer exercícios")); }
   };
@@ -526,14 +544,14 @@ function cartaoQuestao(q, depois, topo = {}) {
     if (performance.now() - nasceu < M.P.esperaToque) return; // toque duplo em Próxima não responde a seguinte
     Rascunho.fechar();
     const certo = i === q.certa, contou = !h || inedita(q, Date.now()); let novos = [];
-    const agora = Date.now(); mudar((e) => { M.responder(e, q, certo, agora, topo.plano); novos = M.liberar(e, assuntos); });
-    ops.forEach((b, k) => { b.disabled = true; if (k === q.certa) b.classList.add("s"); else if (k === i) b.classList.add("n"); });
+    const agora = Date.now(); mudar((e) => { M.responder(e, q, certo, agora, topo.plano, topo.marca); novos = M.liberar(e, assuntos); });
+    topo.respondeu?.(); ops.forEach((b, k) => { b.disabled = true; if (k === q.certa) b.classList.add("s"); else if (k === i) b.classList.add("n"); });
     const ia = el("div", { class: "exp" }), c = [...cenas, ...trechos, ...videos].find((x) => x.id === q.video || (!x.de && q.aulas?.includes(x.id) && noFeed(x)));
     const doAssunto = [...cenas, ...trechos, ...videos].filter((x) => x.t === q.t && noFeed(x)).sort((x, y) => gosto(y) * M.agrado(estado, y) - gosto(x) * M.agrado(estado, x))[0];
     const caixa = el("div", { class: "res", tabindex: "-1" }, el("strong", { class: certo ? "bom" : i < 0 ? "" : "ruim" }, certo ? "Você acertou" : i < 0 ? "Sem problema, este assunto vai voltar" : "Você errou"),
       el("p", {}, "Resposta: ", el("b", {}, `${"ABCDE"[q.certa]}${q.opcoes[q.certa].length < 60 ? `, ${q.opcoes[q.certa]}` : ""}`)), el("p", { class: "exp" }, q.explicacao), !contou && el("p", { class: "nota" }, `Você respondeu esta há pouco. Repetir ajuda a fixar, mas a proficiência só muda depois de ${M.P.repetirDias} ${M.P.repetirDias === 1 ? "dia" : "dias"}.`),
       novos.length > 0 && el("p", {}, el("b", {}, `Novo assunto liberado: ${novos.map((n) => n.nome).join(", ")}.`)),
-      el("div", { class: "linha" }, depois && el("button", { class: "cheio largo", onclick: depois }, topo.ultima ? "Concluir" : "Próxima"),
+      el("div", { class: "linha" }, depois && el("button", { class: "cheio largo", onclick: depois }, topo.seguir || (topo.ultima ? "Concluir" : "Próxima")),
         c ? el("button", { onclick: () => abrirVideo(c) }, "Ver o vídeo") : !certo && doAssunto && el("button", { onclick: () => abrirVideo(doAssunto) }, "Ver uma aula do assunto"),
         !WEB && el("button", { onclick: (ev) => explicar(q, i, ia, ev.currentTarget) }, "Explicar melhor"),
         !WEB && el("button", { onclick: () => relatar(q) }, "Relatar erro")), ia,
@@ -576,7 +594,7 @@ const saida = (de) => VOLTAR[de] ? () => { exInicio(); ir(de); } : exInicio;
 // Sessão com começo e fim: de um assunto, vai até acabarem as questões dele; sem assunto, dura uma rodada.
 function sessao(t, video, de = "exercicios", repetir = false, etapa = null) {
   const agora = Date.now(), feitas = new Set(), sair = saida(de), abertos = new Set(comQuestao().map((a) => a.id)), nome = t && as(t).nome;
-  const serve = (q) => !feitas.has(q.id) && (etapa ? etapa.tem.has(q.id) : video ? daAula(q, video) : t ? q.t === t : abertos.has(q.t)) && (repetir || inedita(q, agora));
+  const serve = (q) => !feitas.has(q.id) && (etapa ? etapa.tem.has(q.id) : video ? daAula(q, video) : t ? q.t === t : abertos.has(q.t)) && (repetir || (inedita(q, agora) && !(video && estado.meio?.[video]?.r && meios.aulas?.[video]?.pergunta === q.id)));
   const n = questoes.filter(serve).length, total = t || etapa ? n : Math.min(n, M.P.rodada); let i = 0, ok = 0;
   const botaoSair = (c) => el("button", { class: c, onclick: sair }, VOLTAR[de] || "Voltar ao início");
   // Ao sair da aula, o resto do assunto é oferta, nunca continuação sem aviso.
@@ -634,13 +652,42 @@ function exInicio() {
     el("h2", {}, "Escolher assunto"), el("label", { for: "exa", class: "nota" }, "Só os já liberados"), sel, el("button", { onclick: () => sessao(sel.value) }, "Praticar este assunto"));
 }
 const praticar = (t, video) => { const de = vista; ir("exercicios"); sessao(t, video, de); };
-function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length, b = $("#bd"); b.hidden = !n; b.textContent = n; }
+function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length, b = $("#bd"); b.hidden = !n; b.textContent = n; const m = abertas().length, c = $("#bp"); c.hidden = !m; c.textContent = m; }
+
+// ---------- Perguntas para a pessoa ----------
+// Fila única de todos os agentes, em ordem de importância: perguntas.json, a coleção do banco (config/perguntas) e a ponte. Uma de cada vez.
+const juntarPerguntas = (l) => { for (const p of l || []) if (M.perguntaOk(p)) { const i = perguntas.findIndex((x) => x.id === p.id); if (i < 0) perguntas.push(p); else perguntas[i] = p; } };
+const abertas = () => M.semResposta(estado, perguntas, Date.now());
+function cartaoPergunta(p, seguir) {
+  const cx = el("div", { class: "pergunta" }), area = el("textarea", { rows: 4, maxlength: M.P.problemaLetras, "aria-label": "Sua resposta", placeholder: "Escreva com os detalhes que quiser" });
+  const agora = () => Date.now(), pronto = (t) => {
+    const mais = abertas().filter((x) => x.id !== p.id);
+    cx.dataset.fim = 1; cx.replaceChildren(el("p", { class: "de" }, `Pergunta de ${p.de}`), el("h2", {}, p.texto), el("p", { role: "status" }, t), el("div", { class: "linha" },
+      mais.length > 0 && el("button", { class: "cheio", onclick: () => cx.replaceWith(cartaoPergunta(mais[0], seguir)) }, "Próxima pergunta"), seguir && el("button", { class: mais.length ? "" : "cheio", onclick: seguir }, "Continuar"),
+      el("button", { onclick: () => cx.replaceWith(cartaoPergunta(p, seguir)) }, "Mudar resposta")));
+  };
+  const dar = (o, t) => { const x = agora(); mudar((e) => M.responderPergunta(e, p, o, t, x)); selo(); pronto(`Guardado: ${t}`); };
+  const enviar = el("button", { class: "cheio", disabled: true, onclick: () => dar(-1, area.value.trim()) }, "Enviar"), livre = el("div", { class: "livre", hidden: p.opcoes.length > 0 }, area, enviar);
+  area.addEventListener("input", () => { enviar.disabled = !area.value.trim(); });
+  const dada = estado.resp?.[p.id]?.r, ops = p.opcoes.map((x, i) => el("button", { class: "op", onclick: () => dar(i, x.r) }, el("span", {}, el("strong", {}, x.r), p.recomendada === i && el("small", {}, " Sugestão"), x.c && el("small", {}, x.c))));
+  if (p.opcoes.length) ops.push(el("button", { class: "op", "aria-expanded": "false", onclick: (ev) => { livre.hidden = false; ev.currentTarget.setAttribute("aria-expanded", "true"); area.focus(); } }, el("span", {}, el("strong", {}, "Outro"), el("small", {}, "Escrever a minha resposta."))));
+  cx.append(...[el("p", { class: "de" }, `Pergunta de ${p.de}`), el("h2", {}, p.texto), p.porque && el("p", { class: "fraca" }, p.porque), dada && el("p", { class: "nota" }, `Sua resposta: ${dada}`), ...ops, livre,
+    el("div", { class: "linha" }, el("button", { onclick: () => { const x = agora(); if (!dada) mudar((e) => M.adiarPergunta(e, p, x)); selo(); pronto(dada ? "Resposta mantida." : `Volta em ${M.P.perguntaAdiar} ${M.P.perguntaAdiar === 1 ? "hora" : "horas"}.`); } }, dada ? "Manter" : "Responder depois"))].filter(Boolean));
+  return cx;
+}
+function desenharPerguntas() {
+  const l = abertas(), dadas = perguntas.filter((p) => estado.resp?.[p.id]?.r != null).sort((a, b) => estado.resp[b.id].em - estado.resp[a.id].em).slice(0, 30);
+  $("#perguntas").replaceChildren(...[l.length && el("h2", {}, l.length === 1 ? "1 pergunta para você" : `${l.length} perguntas para você`), l.length && cartaoPergunta(l[0]),
+    dadas.length && el("details", { class: "partes" }, el("summary", {}, `Suas respostas (${dadas.length})`), ...dadas.map((p) => el("div", { class: "item" }, el("b", {}, p.texto), el("div", {}, estado.resp[p.id].r), p.feito && el("div", { class: "nota" }, p.feito), el("button", { onclick: (ev) => ev.currentTarget.closest(".item").replaceWith(cartaoPergunta(p)) }, "Mudar"))))].filter(Boolean));
+}
 
 // ---------- Planos de estudo ----------
 // planoDe: que plano trouxe cada aula para a tela. Vai para o progresso (vp e o 4º campo do log), para comparar os planos depois.
 const planoDe = new Map();
 // planos.json: etapas em ordem, cada uma com aulas e questões. O ajuste "plano" escolhe qual o feed segue; "rodizio" alterna entre todos.
-const seguidos = () => M.P.plano === "nenhum" ? [] : M.P.plano === "rodizio" ? planos : planos.filter((p) => p.id === M.P.plano);
+const PLANO_DE = { eng: "plano", mod: "planoMod", ger: "planoGer" };
+const seguidosDe = (a) => { const x = M.P[PLANO_DE[a]]; return x === "nenhum" ? [] : planos.filter((p) => p.area === a && (x === "rodizio" || p.id === x)); };
+const seguidos = () => Object.keys(PLANO_DE).flatMap(seguidosDe);
 const aulaPorId = (id) => todosVideos().find((x) => x.id === id), visto = (id) => !!(estado.v_[id] || trechos.some((x) => x.de === id && estado.v_[x.id]));
 const lugarNoPlano = (id) => { for (const p of seguidos()) { const i = p.etapas.findIndex((e) => e.aulas.includes(id)); if (i >= 0) return { p, i }; } return null; };
 const exEtapa = (e) => questoes.filter((q) => e.questoes?.includes(q.id) || e.aulas.some((id) => daAula(q, id)));
@@ -652,24 +699,39 @@ function proximoPasso(p, fora = () => false) {
 }
 function seguirPlano(p) { const n = proximoPasso(p); if (!n) return avisar("Você terminou este plano."); if (n.id) { planoDe.set(n.id, p.id); abrirVideo(versaoInicial(aulaPorId(n.id))); } else praticarEtapa(p, n.i); }
 const praticarEtapa = (p, i) => { const de = vista, e = p.etapas[i]; ir("exercicios"); sessao(null, null, de, false, { nome: e.nome, tem: new Set(exEtapa(e).map((q) => q.id)), p }); };
-let vezPlano = 0;
+const vezPlano = {};
 // Para o feed: a próxima aula do plano que toca nesta versão e ainda não está na tela.
 function aulaDoPlano() {
-  const l = seguidos(); for (let k = 0; k < l.length; k++) { const p = l[vezPlano++ % l.length], n = proximoPasso(p, (id) => { const x = aulaPorId(id); return naTela.includes(id) || !(noFeed(x) || (WEB && x.ok && x.url)); }); if (n?.id) { planoDe.set(n.id, p.id); return aulaPorId(n.id); } }
+  // A área sai na mesma proporção do resto do feed (concurso em "conc"); dentro dela, os planos se revezam.
+  const outras = M.sortear([["mod", "ger"], ["ger", "mod"]], [1, 1]), ordem = Math.random() < (estado.conc ?? .7) ? ["eng", ...outras] : [...outras, "eng"];
+  for (const a of ordem) { const l = seguidosDe(a); for (let k = 0; k < l.length; k++) { const p = l[(vezPlano[a] = (vezPlano[a] ?? -1) + 1) % l.length], n = proximoPasso(p, (id) => { const x = aulaPorId(id); return naTela.includes(id) || !(noFeed(x) || (WEB && x.ok && x.url)); }); if (n?.id) { planoDe.set(n.id, p.id); return aulaPorId(n.id); } } }
   return null;
+}
+// Ritmo: minutos que faltam em cada plano e em quantas semanas eles cabem, com o tempo diário de Ajustes. A área recebe a mesma parte que tem no feed.
+const minutosAula = (x) => { const c = estado.cortes?.[x.id], a = c?.[0] ?? x.inicio ?? 0, z = c?.[1] ?? x.fim ?? x.duracao ?? x.legendas?.at(-1)?.[1] ?? (x.quadros ? x.quadros.length * 11 : 300); return Math.max(.5, (z - a) / 60 / (M.P.velocidade || 1)); };
+const faltaPlano = (p) => p.etapas.reduce((s, e) => { const d = andamento(e); return { aulas: s.aulas + d.a.length - d.av, qs: s.qs + d.q.length - d.qf, min: s.min + d.a.filter((id) => !visto(id)).reduce((t, id) => t + minutosAula(aulaPorId(id)), 0) + (d.q.length - d.qf) * M.P.minutosQuestao }; }, { aulas: 0, qs: 0, min: 0 });
+const minutosSemana = (p) => { const l = seguidosDe(p.area), c = estado.conc ?? .7, ativas = Object.keys(PLANO_DE).filter((a) => seguidosDe(a).length), parte = (a) => a === "eng" ? c : (1 - c) / 2, tot = ativas.reduce((t, a) => t + parte(a), 0); return l.includes(p) && tot ? M.P.tempoDia * 7 * (1 - M.P.tempoRevisao / 100) * parte(p.area) / tot / l.length : 0; };
+const horas = (m) => m < 90 ? `${Math.max(1, Math.round(m))} min` : `${Math.round(m / 60)} h`;
+function ritmo(p) { const f = faltaPlano(p), s = minutosSemana(p); if (f.min < 1) return ""; if (!s) return `Faltam ${horas(f.min)}.`; const n = Math.ceil(f.min / s), dias = p.area === "eng" && M.P.dataProva ? Math.ceil((new Date(M.P.dataProva + "T12:00") - Date.now()) / M.DIA) : 0;
+  if (dias > 0) return `Faltam ${horas(f.min)}. Até a prova são ${dias} ${dias === 1 ? "dia" : "dias"}: cerca de ${Math.ceil(f.min / dias)} min por dia só neste plano.`;
+  return `Faltam ${horas(f.min)}: cerca de ${n} ${n === 1 ? "semana" : "semanas"}.`; }
+function ritmoSemana() {
+  const l = seguidos().filter((p) => minutosSemana(p)), t = l.reduce((s, p) => { const f = faltaPlano(p), k = f.min ? Math.min(1, minutosSemana(p) / f.min) : 0; return { a: s.a + f.aulas * k, q: s.q + f.qs * k }; }, { a: 0, q: 0 });
+  return l.length ? `Com ${M.P.tempoDia >= 60 ? (M.P.tempoDia / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " h" : M.P.tempoDia + " min"} por dia, cabem na semana cerca de ${Math.round(t.a)} aulas e ${Math.round(t.q)} exercícios novos, com ${M.P.tempoRevisao}% do tempo para revisão.` : "";
 }
 const TIPOS = { proprio: "Montado para você", clonado: "Igual ao curso", misto: "Curso com acréscimos" };
 function desenharPlanos() {
   const abertos = new Set([...document.querySelectorAll("#planos details[open]")].map((d) => d.dataset.p));
-  $("#planos").replaceChildren(el("h2", {}, "Planos de estudo"), ...planos.map((p) => {
+  $("#planos").replaceChildren(el("h2", {}, "Planos de estudo"), el("p", { class: "nota" }, ritmoSemana()), ...Object.entries(AREAS).flatMap(([a, nome]) => { const l = planos.filter((p) => p.area === a); return l.length ? [el("div", { class: "area " + a }, el("h3", {}, nome)), ...l.map(umPlano)] : []; }));
+  function umPlano(p) {
     const d = p.etapas.map(andamento), n = d.filter((x) => x.fim).length, tot = d.reduce((s, x) => s + x.a.length + x.q.length, 0), fez = d.reduce((s, x) => s + x.av + x.qf, 0), px = proximoPasso(p);
-    return el("details", { class: "plano", "data-p": p.id, open: abertos.has(p.id) }, el("summary", {}, el("span", { class: "nota" }, TIPOS[p.tipo]), el("b", {}, p.nome), el("div", { class: "barra" }, el("i", { style: `width:${tot ? fez / tot * 100 : 0}%` })), el("span", { class: "nota" }, `${n} de ${p.etapas.length} etapas`)),
+    return el("details", { class: "plano", "data-p": p.id, open: abertos.has(p.id) }, el("summary", {}, el("span", { class: "nota" }, TIPOS[p.tipo]), el("b", {}, p.nome), el("div", { class: "barra" }, el("i", { style: `width:${tot ? fez / tot * 100 : 0}%` })), el("span", { class: "nota" }, `${n} de ${p.etapas.length} etapas. ${ritmo(p)}`)),
       el("button", { class: "cheio largo", onclick: () => seguirPlano(p) }, !px ? "Plano concluído" : fez ? `Continuar: ${px.e.nome}` : "Começar"), el("p", { class: "nota" }, p.porque),
       el("ol", { class: "etapas" }, p.etapas.map((e, i) => el("li", { class: d[i].fim ? "feita" : "" }, el("div", {}, el("b", {}, e.nome), e.extra && el("span", { class: "nota" }, " · acréscimo nosso")),
         d[i].a.map((id) => el("button", { class: "passo", onclick: () => { planoDe.set(id, p.id); abrirVideo(versaoInicial(aulaPorId(id))); } }, ic("assistir"), el("span", {}, aulaPorId(id).titulo), visto(id) && el("span", { class: "nota" }, "vista"))),
         d[i].q.length ? el("button", { class: "passo", onclick: () => praticarEtapa(p, i) }, ic("exercicio"), el("span", {}, `${d[i].q.length} ${d[i].q.length === 1 ? "exercício" : "exercícios"}`), d[i].qf > 0 && el("span", { class: "nota" }, `${d[i].qf} de ${d[i].q.length}`)) : el("p", { class: "nota" }, "Exercícios a caminho.")))),
-      fontes(p.fontes));
-  }));
+      p.fontes.length > 0 && fontes(p.fontes));
+  }
 }
 
 // ---------- Feed ----------
@@ -693,6 +755,7 @@ function escolherVideo() {
   return null;
 }
 function novoCartao() {
+  if (M.P.perguntasFeed && nCartao + 1 === M.P.perguntaCartao && !$("#feed .pergunta")) { const p = abertas()[0]; if (p) { nCartao++; return el("article", { class: "card cq" }, el("div", { class: "rol" }, cartaoPergunta(p, () => proximoCartao($("#feed .pergunta").closest(".card"))))); } }
   const x = escolherVideo(), repetido = x && (estado.v_[raiz(x)] || estado.v_[x.id] || naTela.includes(raiz(x)));
   if (++nCartao % M.P.exercicioACada === 0 || (nCartao > 1 && repetido && nCartao % 2 === 0)) { // sem vídeo novo, entram mais exercícios
     // Exercício rápido: de preferência das etapas dos planos em que a pessoa já viu aula.
@@ -714,7 +777,8 @@ function encher(k) { for (let i = 0; i < k; i++) por(novoCartao()); }
 function abrirVideo(c) { const f = $("#feed"), n = cartaoDe(c); f.append(n); olho.observe(n); ir("videos"); n.scrollIntoView(); encher(2); }
 
 // ---------- Assuntos ----------
-function desenharAssuntos() {
+function desenharAssuntos(guardarPerguntas = false) {
+  if (!guardarPerguntas) desenharPerguntas();
   desenharPlanos();
   const agora = Date.now(), cx = $("#as"), av = el("div", { class: "exp" }), antes = new Set([...cx.querySelectorAll("details[open]")].map((d) => d.dataset.g));
   const linha = (a) => {
@@ -755,6 +819,7 @@ function gravarAjustes() {
 function campo(i) {
   const id = "aj-" + i.id, v = M.P[i.id], nota = i.nota && el("p", { class: "nota" }, i.nota);
   if (i.tipo === "liga") return el("div", { class: "aj" }, el("label", { class: "chk" }, el("input", { type: "checkbox", id, checked: v, onchange: (e) => escolher(i.id, e.target.checked) }), i.nome), nota);
+  if (i.tipo === "data") return el("div", { class: "aj" }, el("label", { for: id }, i.nome), el("input", { id, type: "date", value: v || null, onchange: (e) => escolher(i.id, e.target.value) }), nota);
   if (i.tipo === "escolha") { const s = el("select", { id, onchange: (e) => escolher(i.id, e.target.value) }, i.opcoes.map(([k, n]) => el("option", { value: k }, n))); s.value = v; return el("div", { class: "aj" }, el("label", { for: id }, i.nome), s, nota); }
   if (i.un === "%") { const o = el("output", {}, v + "%"); return el("div", { class: "aj" }, o, el("label", { for: id }, i.nome), el("input", { type: "range", id, min: i.min, max: i.max, step: i.passo, value: v, oninput: (e) => { o.textContent = e.target.value + "%"; }, onchange: (e) => escolher(i.id, +e.target.value) }), nota); }
   const cx = el("input", { type: "number", inputmode: "decimal", id, min: i.min, max: i.max, step: i.passo, value: v });
@@ -897,7 +962,7 @@ $("#feed").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowU
 
 async function iniciar(antes) {
   const ler = (f) => fetch(f + ".json").then((r) => { if (!r.ok) throw Error(f); return r.json(); });
-  try { [assuntos, cenas, questoes, videos, trechos, grupos, config, planos] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config", "planos"].map(ler)); }
+  try { [assuntos, cenas, questoes, videos, trechos, grupos, config, planos, perguntas, meios] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config", "planos", "perguntas", "meio"].map(ler)); }
   catch { $("#feed").append(el("p", { style: "color:#fff;padding:24px" }, "Não consegui carregar o conteúdo. Feche e abra o aplicativo.")); return; }
   ids = new Set(assuntos.map((a) => a.id)); fixos = new Set(videos.map((v) => v.id)); doArquivo = new Set([...cenas, ...questoes, ...videos].map((x) => x.id));
   try { escolhas = JSON.parse(localStorage.getItem("aprender-ajustes") || "{}") || {}; } catch {}

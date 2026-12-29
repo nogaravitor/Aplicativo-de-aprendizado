@@ -383,8 +383,25 @@
   "grupo": "Planos de estudo",
   "itens": [
    {
+    "id": "tempoDia",
+    "nome": "Tempo de estudo por dia",
+    "tipo": "numero",
+    "padrao": 60,
+    "min": 10,
+    "max": 300,
+    "passo": 10,
+    "un": "min"
+   },
+   {
+    "id": "dataProva",
+    "nome": "Data da prova de engenharia",
+    "tipo": "data",
+    "padrao": "",
+    "nota": "Sem data, os planos seguem no seu ritmo."
+   },
+   {
     "id": "plano",
-    "nome": "Plano que o feed segue",
+    "nome": "Engenharia",
     "tipo": "escolha",
     "padrao": "rodizio",
     "opcoes": [
@@ -411,14 +428,135 @@
     ]
    },
    {
+    "id": "planoMod",
+    "nome": "Mundo moderno",
+    "tipo": "escolha",
+    "padrao": "rodizio",
+    "opcoes": [
+     [
+      "rodizio",
+      "Todos, em rodízio"
+     ],
+     [
+      "mundo-moderno",
+      "Mundo moderno: direito, economia e saúde"
+     ],
+     [
+      "economia-cc",
+      "Economia, como no Crash Course"
+     ],
+     [
+      "nenhum",
+      "Nenhum"
+     ]
+    ]
+   },
+   {
+    "id": "planoGer",
+    "nome": "Conhecimentos gerais",
+    "tipo": "escolha",
+    "padrao": "rodizio",
+    "opcoes": [
+     [
+      "rodizio",
+      "Todos, em rodízio"
+     ],
+     [
+      "conhecimentos-gerais",
+      "Conhecimentos gerais para provas"
+     ],
+     [
+      "sociologia-mista",
+      "Sociologia: Crash Course com reforço"
+     ],
+     [
+      "nenhum",
+      "Nenhum"
+     ]
+    ]
+   },
+   {
     "id": "pesoPlano",
-    "nome": "Parte do feed que vem do plano",
+    "nome": "Parte do feed que vem dos planos",
     "tipo": "numero",
-    "padrao": 70,
+    "padrao": 85,
     "min": 0,
     "max": 100,
     "passo": 5,
     "un": "%"
+   },
+   {
+    "id": "tempoRevisao",
+    "nome": "Parte do tempo para revisão",
+    "tipo": "numero",
+    "padrao": 20,
+    "min": 0,
+    "max": 60,
+    "passo": 5,
+    "un": "%"
+   },
+   {
+    "id": "minutosQuestao",
+    "nome": "Tempo médio por exercício",
+    "tipo": "numero",
+    "padrao": 2,
+    "min": 0.5,
+    "max": 10,
+    "passo": 0.5,
+    "un": "min"
+   }
+  ]
+ },
+ {
+  "grupo": "Perguntas para você",
+  "itens": [
+   {
+    "id": "perguntasFeed",
+    "nome": "Mostrar no feed",
+    "tipo": "liga",
+    "padrao": true
+   },
+   {
+    "id": "perguntaCartao",
+    "nome": "Em que posição do feed",
+    "tipo": "numero",
+    "padrao": 3,
+    "min": 2,
+    "max": 15,
+    "passo": 1,
+    "un": ""
+   },
+   {
+    "id": "perguntaAdiar",
+    "nome": "“Responder depois” volta em",
+    "tipo": "numero",
+    "padrao": 12,
+    "min": 1,
+    "max": 168,
+    "passo": 1,
+    "un": "h"
+   }
+  ]
+ },
+ {
+  "grupo": "Pergunta no meio do vídeo",
+  "itens": [
+   {
+    "id": "meio",
+    "nome": "Ligada",
+    "tipo": "liga",
+    "padrao": true,
+    "nota": "Em teste em 5 aulas do YouTube, na versão web."
+   },
+   {
+    "id": "meioMinimo",
+    "nome": "Só em vídeos com pelo menos",
+    "tipo": "numero",
+    "padrao": 240,
+    "min": 60,
+    "max": 1800,
+    "passo": 30,
+    "un": "s"
    }
   ]
  },

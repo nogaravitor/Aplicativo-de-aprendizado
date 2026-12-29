@@ -1,8 +1,32 @@
 {
- "nuvem": {"apiKey": "AIzaSyAmex8UKz5R3E36sljqp8C60fyvcdq5WAI", "authDomain": "aplicativo-de-aprendizad-84f5b.firebaseapp.com", "projectId": "aplicativo-de-aprendizad-84f5b", "storageBucket": "aplicativo-de-aprendizad-84f5b.firebasestorage.app", "messagingSenderId": "963608827180", "appId": "1:963608827180:web:9e6352fed7fb4b6c2e8889"},
+ "nuvem": {
+  "apiKey": "AIzaSyAmex8UKz5R3E36sljqp8C60fyvcdq5WAI",
+  "authDomain": "aplicativo-de-aprendizad-84f5b.firebaseapp.com",
+  "projectId": "aplicativo-de-aprendizad-84f5b",
+  "storageBucket": "aplicativo-de-aprendizad-84f5b.firebasestorage.app",
+  "messagingSenderId": "963608827180",
+  "appId": "1:963608827180:web:9e6352fed7fb4b6c2e8889"
+ },
  "versaoWeb": "https://nogaravitor.github.io/Aplicativo-de-aprendizado/",
  "motivos": {
-  "video": ["Explica bem", "Boas imagens", "Muito texto", "Confuso", "Longo demais", "Fácil demais", "Difícil demais", "Som ou imagem ruim"],
-  "questao": ["Boa questão", "Enunciado confuso", "Fácil demais", "Difícil demais", "Explicação ruim", "Resposta errada"]
+  "video": [
+   "Explica bem",
+   "Boas imagens",
+   "Muito texto",
+   "Confuso",
+   "Longo demais",
+   "Fácil demais",
+   "Difícil demais",
+   "Voz ruim",
+   "Som ou imagem ruim"
+  ],
+  "questao": [
+   "Boa questão",
+   "Enunciado confuso",
+   "Fácil demais",
+   "Difícil demais",
+   "Explicação ruim",
+   "Resposta errada"
+  ]
  }
 }

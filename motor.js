@@ -8,6 +8,7 @@
     for (const i of grupos.flatMap((g) => g.itens)) {
       const v = escolhas[i.id];
       P[i.id] = i.tipo === "liga" ? (typeof v === "boolean" ? v : i.padrao)
+        : i.tipo === "data" ? (/^\d{4}-\d\d-\d\d$/.test(v) ? v : i.padrao)
         : i.tipo === "escolha" ? (i.opcoes.some((o) => o[0] === v) ? v : i.padrao)
         : Number.isFinite(v) ? Math.min(i.max, Math.max(i.min, v)) : i.padrao;
     }
@@ -53,7 +54,7 @@
   // Registro das respostas: serve para juntar aparelhos sem contar duas vezes. Ao juntar, só se corta depois de ordenar.
   const REGISTRO = 4000; let juntando = false;
   const aparar = (e) => { if (e.log.length > REGISTRO) e.log.splice(0, e.log.length - REGISTRO); };
-  function responder(e, q, certo, agora, plano) {
+  function responder(e, q, certo, agora, plano, marca) {
     const t = { ...topico(e, q.t) }, ant = e.q[q.id];
     // Repetir a mesma questão antes do prazo não conta: mede memória, não domínio.
     const base = ant?.val ?? ant?.ult, f = !ant || agora - base >= P.repetirDias * DIA ? 1 : 0;
@@ -72,7 +73,7 @@
     if (!antiga && (!certo || !t.ult || (venc && f))) t.ult = agora; // acerto adiantado não adia a revisão
     e.t[q.t] = t;
     e.q[q.id] = ant?.ult > agora ? { ...ant, n: ant.n + 1 } : { n: (ant?.n || 0) + 1, ok: certo, ult: agora, val: f ? agora : base };
-    e.log.push(plano ? [agora, q.id, certo ? 1 : 0, plano] : [agora, q.id, certo ? 1 : 0]);
+    e.log.push(marca ? [agora, q.id, certo ? 1 : 0, plano || "", marca] : plano ? [agora, q.id, certo ? 1 : 0, plano] : [agora, q.id, certo ? 1 : 0]);
     if (!juntando) aparar(e);
     return t;
   }
@@ -90,9 +91,14 @@
     : ["tipo:" + (x.quadros ? "slide" : x.arquivo ? "trecho" : "aula"), x.canal && "canal:" + x.canal, x.idioma && "idioma:" + x.idioma]).filter(Boolean);
   const tirarNota = (e, id, agora) => { delete e.av?.[id]; (e.avx ??= {})[id] = agora; }; // a marca impede a nota de voltar de outro aparelho
   const recusado = (e, id) => { const a = e.av?.[id]; return !!a && a.n <= P.notaEsconde; };
-  function darNota(e, x, n, m, agora) { (e.av ??= {})[x.id] = { n, m, k: chaves(x), em: agora }; }
+  function darNota(e, x, n, m, agora, onde) { (e.av ??= {})[x.id] = { n, m, k: chaves(x), em: agora, ...(onde ? { onde } : {}) }; }
   // Problema descrito pela pessoa, com ou sem nota. Texto vazio apaga e a data impede que volte de outro aparelho.
-  function descrever(e, x, d, agora) { (e.rel ??= {})[x.id] = { d: String(d || "").trim().slice(0, P.problemaLetras || 600), em: agora }; }
+  function descrever(e, x, d, agora, onde) { (e.rel ??= {})[x.id] = { d: String(d || "").trim().slice(0, P.problemaLetras || 600), em: agora, ...(onde ? { onde } : {}) }; }
+  // Perguntas dos agentes para a pessoa. resp: { id: { r: texto da resposta, o: posição da opção ou -1 em "Outro", em } } ou { ate, em } quando ficou para depois.
+  const semResposta = (e, l, agora) => l.filter((p) => { const r = e.resp?.[p.id]; return !p.fechada && (!r || (r.r == null && r.ate <= agora)); }).sort((a, b) => (a.ordem ?? 9) - (b.ordem ?? 9) || (a.criada || 0) - (b.criada || 0));
+  function responderPergunta(e, p, o, texto, agora) { (e.resp ??= {})[p.id] = { r: String(texto).trim().slice(0, 1000), o, em: agora }; }
+  function adiarPergunta(e, p, agora) { (e.resp ??= {})[p.id] = { ate: agora + P.perguntaAdiar * 36e5, em: agora }; }
+  const perguntaOk = (p) => !!(p && /^p-[\w-]{1,60}$/.test(p.id) && txt(p.texto, 200) && txt(p.de, 40) && (p.porque === undefined || txt(p.porque, 400)) && Array.isArray(p.opcoes) && p.opcoes.length <= 4 && p.opcoes.every((o) => txt(o.r, 60) && (o.c === undefined || txt(o.c, 200)) && !/^outr[oa]$/i.test(o.r)));
   function agrado(e, x) {
     if (recusado(e, x.id)) return 0;
     const l = Object.values(e.av || {}); if (!l.length) return 1;
@@ -186,7 +192,7 @@
     const tem = new Set(e.log.map((l) => l[0] + l[1])), por = new Map(qs.map((q) => [q.id, q]));
     const corte0 = e.log.length >= REGISTRO ? e.log[0][0] : 0; // mais antigas que o registro cheio já foram contadas
     const faltam = (outro.log || []).filter((l) => Array.isArray(l) && Number.isFinite(l[0]) && l[0] >= corte0 && por.has(l[1]) && !tem.has(l[0] + l[1])).sort((a, b) => a[0] - b[0]);
-    juntando = true; try { for (const [quando, id, ok, plano] of faltam) responder(e, por.get(id), !!ok, quando, typeof plano === "string" ? plano.slice(0, 60) : undefined); } finally { juntando = false; }
+    juntando = true; try { for (const [quando, id, ok, plano, marca] of faltam) responder(e, por.get(id), !!ok, quando, typeof plano === "string" ? plano.slice(0, 60) : undefined, typeof marca === "string" ? marca.slice(0, 20) : undefined); } finally { juntando = false; }
     e.log.sort((a, b) => a[0] - b[0]); aparar(e);
     for (const [k, v] of Object.entries(outro.v_ || {})) if (Number.isFinite(v)) e.v_[k] = Math.max(e.v_[k] || 0, v);
     for (const [k, p] of Object.entries(outro.vp || {})) if (typeof p === "string") (e.vp ??= {})[k] ??= p.slice(0, 60);
@@ -198,10 +204,13 @@
       const c = outro.cortes?.[k], la = outro.cem?.[k] || 0, ca = e.cem?.[k] || 0;
       if (la > ca || (c && !e.cortes?.[k] && !ca)) { if (c) (e.cortes ??= {})[k] = c; else delete e.cortes?.[k]; if (la) (e.cem ??= {})[k] = la; }
     }
-    for (const [k, a] of Object.entries(outro.rel || {})) if (typeof a?.d === "string" && Number.isFinite(a.em) && !(e.rel?.[k]?.em >= a.em)) (e.rel ??= {})[k] = { d: a.d.slice(0, 1000), em: a.em };
+    for (const [k, a] of Object.entries(outro.rel || {})) if (typeof a?.d === "string" && Number.isFinite(a.em) && !(e.rel?.[k]?.em >= a.em)) (e.rel ??= {})[k] = { d: a.d.slice(0, 1000), em: a.em, ...(a.onde && typeof a.onde === "object" ? { onde: a.onde } : {}) };
+    for (const [k, a] of Object.entries(outro.resp || {})) if (a && Number.isFinite(a.em) && !(e.resp?.[k]?.em >= a.em) && (typeof a.r === "string" || !(typeof e.resp?.[k]?.r === "string"))) (e.resp ??= {})[k] = { ...a };
+    // Pergunta no meio do vídeo: { g: grupo, ini, fim, r }. Vale o começo mais antigo e o que já foi feito.
+    for (const [k, a] of Object.entries(outro.meio || {})) if (a && typeof a === "object") { const b = e.meio?.[k] || {}, x = { ...a, ...b }; if (a.ini && b.ini) x.ini = Math.min(a.ini, b.ini); (e.meio ??= {})[k] = x; }
     for (const [k, t] of Object.entries(outro.avx || {})) if (Number.isFinite(t) && !(e.avx?.[k] >= t)) { (e.avx ??= {})[k] = t; if (e.av?.[k]?.em <= t) delete e.av[k]; }
     for (const [k, a] of Object.entries(outro.av || {})) if (a?.n >= 1 && a.n <= 5 && !(e.av?.[k]?.em >= a.em) && !(e.avx?.[k] >= a.em)) (e.av ??= {})[k] = a;
     return faltam.length;
   }
-  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, tirarNota, descrever, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
+  g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, tirarNota, descrever, semResposta, responderPergunta, adiarPergunta, perguntaOk, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };
 })(typeof window === "undefined" ? globalThis : window);
