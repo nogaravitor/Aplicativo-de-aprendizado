@@ -203,31 +203,41 @@ function detalhes(n, c) {
 }
 const mmss = (n) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 const cabeca = (x) => { const a = as(x.t); return el("div", { class: "topo" }, `${a.sub} · ${a.nome}`); };
+const longa = (x) => x.duracao > M.P.aulaLonga * 60 && x.fim == null && !estado.cortes?.[x.id];
+const TEMPOS = { descricao: "tempos da descrição do vídeo", legenda: "tempos da legenda publicada pelo autor", espectador: "tempos marcados por um espectador nos comentários" };
+// Trecho em destaque e o resto da aula à mão: ir(inicio, fim) toca aqui; sem ela, cada parte abre no YouTube.
+function outrasPartes(v, ir) {
+  const l = v.partes || [], ab = (s) => `${v.url}&t=${s}s`, fim = v.fim != null && v.fim < (v.duracao || Infinity) - 5 ? v.fim : null;
+  const b = (s, f, ...f2) => ir ? el("button", { onclick: () => ir(s, f) }, ...f2) : el("a", { class: "bt", href: ab(s), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, ...f2);
+  return [fim != null && el("div", { class: "linha" }, b(fim, null, `Continuar a aula em ${mmss(fim)}`)),
+    l.length > 1 && el("details", { class: "partes" }, el("summary", {}, `Outras partes da aula (${l.length})`), el("div", {}, ...l.map(([s, n], i) => b(s, l[i + 1]?.[0] ?? null, el("b", {}, mmss(s)), " " + n))), el("p", { class: "tr" }, `Fonte: ${TEMPOS[v.tempos]}.`))].filter(Boolean);
+}
 let yt = null;
 const carregarYT = () => yt ??= new Promise((ok, no) => { window.onYouTubeIframeAPIReady = () => ok(window.YT); const s = el("script", { src: "https://www.youtube.com/iframe_api" }); s.onerror = () => { yt = null; no(); }; document.head.append(s); });
 function cartaoPronto(v) {
   const corte = () => estado.cortes?.[v.id] || (v.inicio != null || v.fim != null ? [v.inicio || 0, v.fim ?? null] : null);
   const url = () => { const c = corte(); return v.url + (c?.[0] ? `&t=${c[0]}s` : ""); };
-  const info = el("p", { class: "tr" }), contar = () => { const c = corte(); const meu = estado.cortes?.[v.id]; info.textContent = c ? `Trecho${!meu && v.trecho ? `, ${v.trecho}` : ""}: ${mmss(c[0])}${c[1] ? " a " + mmss(c[1]) : " em diante"}` : `Aula inteira${v.duracao ? `, ${Math.max(1, Math.round(v.duracao / 60))} min` : ""}.${WEB ? " Marque o trecho que interessa." : ""}`; };
+  const info = el("p", { class: "tr" }), contar = () => { const c = corte(); const meu = estado.cortes?.[v.id]; info.textContent = c ? `Trecho${!meu && v.trecho ? `, ${v.trecho}` : ""}: ${mmss(c[0])}${c[1] ? " a " + mmss(c[1]) : " em diante"}` : `Aula inteira${v.duracao ? `, ${Math.max(1, Math.round(v.duracao / 60))} min` : ""}.`; };
   const abrir = el("a", { class: "bt", href: url(), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, WEB ? "YouTube" : "Assistir no YouTube");
   const ex = el("button", { onclick: () => praticar(v.t, v.id) }, "Exercício"), er = !WEB && el("button", { onclick: () => relatar(v) }, "Relatar erro");
   const textos = [el("h2", {}, v.titulo), v.canal && el("p", {}, v.canal + (v.idioma === "en" ? " · em inglês" : "")), v.novo ? el("p", {}, "Encontrada agora pelo Claude. O Professor ainda não conferiu.") : v.conferida ? el("p", { class: "tr" }, "Assunto conferido ", v.modo === "descricao" ? "na descrição do canal no YouTube" : ["em ", link("página do autor ou da instituição", v.base)]) : el("p", { class: "tr" }, "Conteúdo ainda não conferido: escolhida pelo título."), v.errata && el("p", { class: "tr" }, el("b", {}, "Correção do próprio autor: "), v.errata)];
   if (!WEB) {
     contar();
-    return el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, el("span", { class: "selo" }, "Aula no YouTube"), ...textos, info), el("div", { class: "pe" }, abrir, ex, er));
+    return el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, el("span", { class: "selo" }, "Aula no YouTube"), ...textos, info, ...outrasPartes(v)), el("div", { class: "pe" }, abrir, ex, er));
   }
   const caixa = el("div", { class: "tela" }); let pl = null, pronto = false, querer = false;
   const p = { get tocando() { return pronto && pl.getPlayerState?.() === 1; }, parar() { querer = false; if (pronto) pl.pauseVideo(); }, pausar() { p.parar(); } };
   const som = el("button", { onclick: () => { somLigado = !somLigado; acertarSom(); } });
   const acertarSom = () => { som.textContent = somLigado ? "Desligar som" : "Ligar som"; if (pronto) somLigado ? pl.unMute() : pl.mute(); };
-  const tocar = () => { const c = corte(); pl.loadVideoById({ videoId: v.url.split("v=")[1].slice(0, 11), startSeconds: c?.[0] || 0, ...(c?.[1] ? { endSeconds: c[1] } : {}) }); acertarSom(); };
+  const tocar = (de, ate) => { const c = de != null ? [de, ate] : corte(); pl.loadVideoById({ videoId: v.url.split("v=")[1].slice(0, 11), startSeconds: c?.[0] || 0, ...(c?.[1] ? { endSeconds: c[1] } : {}) }); acertarSom(); };
   const marca = (i) => () => {
     if (!pronto) return; const s = Math.floor(pl.getCurrentTime()), c = [...(corte() || [0, null])]; c[i] = s;
     if (c[1] != null && c[1] <= c[0]) { if (i) return avisar("O fim precisa vir depois do início."); c[1] = null; }
     mudar((e) => { (e.cortes ??= {})[v.id] = c; }); contar(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
   };
   const n = el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, caixa, ...textos, info,
-    el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"))), el("div", { class: "pe" }, som, ex, abrir));
+    ...outrasPartes(v, (s, f) => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; tocar(s, f); caixa.scrollIntoView({ block: "nearest" }); }),
+    el("details", { class: "partes" }, el("summary", {}, "Marcar meu trecho"), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui")))), el("div", { class: "pe" }, som, ex, abrir));
   contar(); acertarSom();
   n.entrar = async () => {
     if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p;
@@ -275,7 +285,7 @@ function cartaoQuestao(q, depois) {
     const agora = Date.now(); mudar((e) => { M.responder(e, q, certo, agora); novos = M.liberar(e, assuntos); });
     ops.forEach((b, k) => { b.disabled = true; if (k === q.certa) b.classList.add("s"); else if (k === i) b.classList.add("n"); });
     const ia = el("div", { class: "exp" }), c = cenas.find((x) => x.id === q.video) || trechos.find((x) => x.id === q.video) || videos.find((x) => x.id === q.video);
-    res.replaceChildren(el("div", { class: "res" }, el("strong", {}, certo ? "Certo" : `${i < 0 ? "Sem problema, este assunto vai voltar." : "Errado."} A resposta é ${"ABCDE"[q.certa]}.`), el("p", { class: "exp" }, q.explicacao), fontes([q.fonte]),
+    res.replaceChildren(el("div", { class: "res" }, el("strong", {}, certo ? "Certo" : `${i < 0 ? "Sem problema, este assunto vai voltar." : "Errado."} A resposta é ${"ABCDE"[q.certa]}.`), el("p", { class: "exp" }, q.explicacao), fontes([q.fonte]), q.figura && el("p", { class: "fonte" }, "Figura: Inep, sem alterações, ", link("CC BY-ND 3.0", "https://creativecommons.org/licenses/by-nd/3.0/deed.pt-br"), "."),
       novos.length > 0 && el("p", {}, el("b", {}, `Novo assunto liberado: ${novos.map((n) => n.nome).join(", ")}.`)),
       el("div", { class: "linha" }, depois && el("button", { class: "cheio", onclick: depois }, "Próxima"),
         c && el("button", { onclick: () => abrirVideo(c) }, "Ver o vídeo"),
@@ -283,14 +293,14 @@ function cartaoQuestao(q, depois) {
         el("button", { onclick: () => relatar(q) }, "Relatar erro")), ia));
   }
   cx.append(el("div", { class: "meta" }, el("span", {}, as(q.t).nome), el("span", {}, ["", "Fácil", "Média", "Difícil"][q.dif]), el("span", {}, origem), h && el("span", {}, h.ok ? "Você já acertou" : "Você errou antes")),
-    el("p", { class: "en" }, q.enunciado), ...ops, res);
+    ...(q.figura ? [el("img", { class: "fig", src: q.figura.arquivo, alt: q.figura.alt })] : []), el("p", { class: "en" }, q.enunciado), ...ops, res);
   return cx;
 }
 async function explicar(q, i, alvo, b) {
   if (!sample) return avisar("O Claude não está disponível nesta tela.");
   b.disabled = true; alvo.textContent = "Pensando…";
   try {
-    const r = await sample(`Você é um professor paciente. Explique em português do Brasil, em até 130 palavras, texto simples sem Markdown nem LaTeX, por que a alternativa certa está certa${i < 0 ? ". O aluno disse que não sabe: comece pela ideia básica" : i !== q.certa ? " e qual erro costuma levar à alternativa marcada" : ""}. Se o gabarito parecer errado, diga isso claramente.\nQuestão: ${JSON.stringify({ enunciado: q.enunciado, opcoes: q.opcoes, certa: q.opcoes[q.certa], marcada: i < 0 ? "não sei" : q.opcoes[i], explicacao: q.explicacao })}`, { onText: ({ text }) => { alvo.textContent = text; } });
+    const r = await sample(`Você é um professor paciente. Explique em português do Brasil, em até 130 palavras, texto simples sem Markdown nem LaTeX, por que a alternativa certa está certa${i < 0 ? ". O aluno disse que não sabe: comece pela ideia básica" : i !== q.certa ? " e qual erro costuma levar à alternativa marcada" : ""}. Se o gabarito parecer errado, diga isso claramente.\nQuestão: ${JSON.stringify({ figura: q.figura?.alt, enunciado: q.enunciado, opcoes: q.opcoes, certa: q.opcoes[q.certa], marcada: i < 0 ? "não sei" : q.opcoes[i], explicacao: q.explicacao })}`, { onText: ({ text }) => { alvo.textContent = text; } });
     alvo.textContent = r.text + "\n\nExplicação do Claude, sem fonte conferida.";
   } catch { alvo.textContent = "Não consegui explicar agora. Tente de novo em instantes."; b.disabled = false; }
 }
@@ -341,9 +351,9 @@ function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length,
 
 // ---------- Feed ----------
 const naTela = []; let nCartao = 0, vistosT = "";
-const serve = (x) => !x.url || x.ok;
+const serve = (x) => !x.url || (x.ok && (M.P.pesoLonga > 0 || !longa(x)));
 // Vídeo de verdade antes de slide: trecho aberto, depois YouTube com trecho marcado, aula inteira e por fim o slide narrado.
-const gosto = (x) => 0.001 + (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (x.duracao > M.P.aulaLonga * 60 && x.fim == null && !estado.cortes?.[x.id] ? M.P.pesoLonga / 100 : 1) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
+const gosto = (x) => 0.001 + (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (longa(x) ? M.P.pesoLonga / 100 : 1) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
 function escolherVideo() {
   const agora = Date.now();
   const abertos = assuntos.filter((a) => M.aberto(estado, a) && [...cenas, ...trechos, ...videos].some((x) => serve(x) && x.t === a.id));
