@@ -691,7 +691,17 @@
     "max": 15,
     "passo": 1,
     "un": "s",
-    "nota": "Vale para os vídeos do aplicativo. Toque no vídeo para ver os botões. Nas aulas do YouTube eles ficam fora da imagem."
+    "nota": "Toque no vídeo para ver os botões. Nas aulas do YouTube vale para o botão Sair, que fica apagado, mas continua funcionando."
+   },
+   {
+    "id": "sairApagado",
+    "nome": "Força do botão Sair apagado, nas aulas do YouTube",
+    "tipo": "numero",
+    "padrao": 25,
+    "min": 10,
+    "max": 100,
+    "passo": 5,
+    "un": "%"
    },
    {
     "id": "velocidade",

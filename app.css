@@ -172,3 +172,13 @@ body.web:not(.recolhido) .pronto.rodando:not(.commeio) .comandos{flex-direction:
 body.web:not(.recolhido) .pronto.rodando:not(.commeio) .comandos>*{display:none}
 body.web:not(.recolhido) .pronto.rodando:not(.commeio) .comandos .bsair{display:flex}
 .paginacheia nav .nsair{padding:6px 2px;font-size:0}}
+/* Aula do YouTube na tela cheia: tudo preto, a imagem no centro e o Sair discreto. A sobra da esquerda iguala a faixa do Sair, mas só até onde a imagem não encolhe. */
+:root{--faixa:calc(var(--sair) + env(safe-area-inset-right,0px));--centro:clamp(0px,calc((100dvw - 100dvh*16/9)/var(--z,1) - var(--faixa)),var(--faixa))}
+.yt:fullscreen,.yt:fullscreen .comandos{background:#000}
+.comandos .bsair{background:none;transition:opacity .4s}.apagado .comandos .bsair{opacity:var(--apagado,.25)}.comandos .bsair:active,.comandos .bsair:focus-visible{opacity:1}
+@media(orientation:landscape){.yt:fullscreen .tela{margin-left:var(--centro)}}
+@media(max-height:560px) and (orientation:landscape){
+body.web.rodando:not(.recolhido)[data-cartao=yt][data-vista=videos],body.web:not(.recolhido) .card.pronto.rodando:not(.commeio),body.web:not(.recolhido) .pronto.rodando:not(.commeio) .quadro{background:#000}
+body.web:not(.recolhido) .pronto.rodando:not(.commeio) .tela{margin-left:var(--centro)}}
+/* Nossos vídeos deitados não têm o fundo do kit: a sobra em volta é preta. */
+.trecho:not(.vert) .quadro,.trecho .quadro:fullscreen{background:#000}.vert .quadro:fullscreen{background:#0b0d13}

@@ -391,7 +391,7 @@ function cartaoPronto(v) {
       const alvo = el("div"); caixa.replaceChildren(alvo);
       legendaEm = emOriginal(); pl = new Y.Player(alvo, { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0, fs: 0, origin: location.origin, ...(estrangeira ? { hl: "pt", cc_load_policy: 1, cc_lang_pref: emOriginal() ? v.idioma : "pt" } : {}) }, events: {
         onReady: () => { pronto = true; if (querer) tocar(); },
-        onStateChange: (e) => { if (e.data !== 3) { n.classList.toggle("rodando", e.data === 1); if (n === cartaoNaTela) { document.body.classList.toggle("rodando", e.data === 1); if (e.data === 1) medirDeitado(); } } if (e.data === 0 && document.fullscreenElement === quadro) sairCheia(); if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
+        onStateChange: (e) => { if (e.data !== 3) { n.classList.toggle("rodando", e.data === 1); if (n === cartaoNaTela) { document.body.classList.toggle("rodando", e.data === 1); acenderSair(); if (e.data === 1) medirDeitado(); } } if (e.data === 0 && document.fullscreenElement === quadro) sairCheia(); if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
         onError: () => { caixa.replaceChildren(el("p", {}, "Este vídeo não tocou aqui."), el("button", { onclick: () => proximoCartao(n) }, "Ver o próximo")); } } });
     } catch { caixa.replaceChildren(el("p", {}, "Sem conexão com o YouTube. Os exercícios funcionam mesmo assim."), el("button", { onclick: () => praticar(v.t) }, "Fazer exercícios")); }
   };
@@ -526,6 +526,14 @@ function conferirSaida(via) {
 }
 let tMedir = 0; const medirDeitado = () => { clearTimeout(tMedir); tMedir = setTimeout(() => { if (deitadoCheio() && !soQuadro()) conferirSaida("girou"); }, 400); };
 addEventListener("resize", medirDeitado);
+// O Sair das aulas do YouTube quase some depois de alguns segundos (ajuste sumirControles). Tocar nele sempre sai, mesmo apagado; tocar no preto em volta, pausar ou girar o acende.
+let tSair = 0;
+function acenderSair() {
+  document.body.classList.remove("apagado"); clearTimeout(tSair); if (!M.P.sumirControles) return; document.body.style.setProperty("--apagado", M.P.sairApagado / 100);
+  tSair = setTimeout(() => { if (cartaoNaTela?.querySelector(".tela")) document.body.classList.add("apagado"); }, M.P.sumirControles * 1000);
+}
+for (const e of ["pointerdown", "focusin", "fullscreenchange"]) document.addEventListener(e, () => { if (cartaoNaTela?.querySelector(".tela")) acenderSair(); });
+addEventListener("resize", acenderSair);
 function sairDeitado() { document.body.classList.add("recolhido"); if (soQuadro()) sairCheia(); else if (document.fullscreenElement) sairPagina(); }
 matchMedia("(orientation:portrait)").addEventListener("change", (e) => { if (e.matches) document.body.classList.remove("recolhido"); });
 let eraRaiz = false;
