@@ -286,7 +286,7 @@
     "id": "gerarAntes",
     "nome": "Limite semanal: começar quanto tempo antes de reiniciar",
     "tipo": "numero",
-    "padrao": 60,
+    "padrao": 120,
     "min": 15,
     "max": 720,
     "passo": 15,
