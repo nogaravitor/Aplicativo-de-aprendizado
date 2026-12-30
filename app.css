@@ -144,13 +144,12 @@ body.web[data-cartao=yt][data-vista=videos] nav{left:var(--lp)}body.web[data-car
 .idi{min-width:48px}
 .trecho .comandos{flex-wrap:wrap;row-gap:0}.trecho .trilho{order:-1;flex:1 0 100%;padding:0 6px}.trecho .trilho input{height:32px}.trecho .comandos .tempo{margin-right:auto}.trecho .leg{translate:0 -142px}.trecho .quadro:fullscreen .leg{translate:0 -88px}
 .plano>summary{position:relative;padding-right:28px}.plano>summary::after{position:absolute;right:8px;top:22px}
-.pergunta{padding:2px 0 14px}.pergunta .de{font-size:14px;color:var(--cz);margin:0}.pergunta h2{margin:4px 0 8px}.pergunta .op,.meio .op{width:100%}.pergunta .op{display:block;text-align:left;margin:8px 0;padding:12px 14px;font-size:16px;line-height:1.35;background:var(--cx)}.pergunta .op small{display:block;font-weight:400;opacity:.8;font-size:14px}.pergunta .op strong+small:not(:last-child){display:inline;color:var(--ac)}.pergunta textarea{width:100%}.pergunta .livre{margin:10px 0}.card .pergunta .op{background:var(--bg)}
-.meio{background:var(--cx);color:var(--ink);border-radius:14px;padding:10px 14px;margin-bottom:12px}.meio>button{display:block;margin:0 0 6px auto;color:var(--ink);background:var(--bg)}#bp{background:var(--ac)}
+.meio .op{width:100%}
+.meio{background:var(--cx);color:var(--ink);border-radius:14px;padding:10px 14px;margin-bottom:12px}.meio>button{display:block;margin:0 0 6px auto;color:var(--ink);background:var(--bg)}
 .aj input[type=date]{display:block;width:100%;min-height:48px;margin:6px 0;padding:0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mut,#888);border-radius:12px}
 
-.pergunta .lado{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.pergunta figure{margin:0;text-align:center;font-weight:700}.pergunta figure video{width:100%;aspect-ratio:72/119;background:#000;border-radius:12px;display:block;margin-bottom:4px}
 
-#achar{margin:22px 0}#busca{display:block;width:100%;min-height:48px;padding:0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mut,#888);border-radius:12px;margin:6px 0 10px}#achar .passo,.pergunta .passo{width:100%;margin:6px 0}#achar .passo .nota,.pergunta .passo .nota{display:block}
+#achar{margin:22px 0}#busca{display:block;width:100%;min-height:48px;padding:0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mut,#888);border-radius:12px;margin:6px 0 10px}#achar .passo{width:100%;margin:6px 0}#achar .passo .nota{display:block}
 
 /* Nossos vídeos: a barra de cima é transparente, para não tampar a imagem. */
 :root [data-cartao=imersivo][data-vista=videos] nav{background:linear-gradient(#000c,#0007 70%,#0000);border:0}

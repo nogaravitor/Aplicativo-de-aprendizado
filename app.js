@@ -62,14 +62,14 @@ const mostrarNuvem = (t) => { estadoNuvem = t; const p = $("#nuvem"); if (p) p.r
 // Depois de juntar, a aba aberta mostra os valores novos, sem interromper quem está digitando ou respondendo.
 function atualizarTela() {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
-  if (vista === "ajustes") desenharAjustes(); else if (vista === "assuntos") desenharAssuntos(!!$("#perguntas [data-fim], #perguntas .livre:not([hidden])")); else if (vista === "exercicios" && $("#exa")) exInicio();
+  if (vista === "ajustes") desenharAjustes(); else if (vista === "assuntos") desenharAssuntos(); else if (vista === "exercicios" && $("#exa")) exInicio();
 }
 function subirLogo() { if (!conta) return; clearTimeout(tSubir); tSubir = setTimeout(sincronizar, 3000); }
 async function sincronizar() {
   if (!conta) return; if (subindo) { denovo = true; return; } subindo = true; clearTimeout(tSubir);
   try {
     // O que foi feito na versão do Claude chega por uma cópia separada, gravada pelos agentes.
-    let ponte = null; try { const d = await nuvem.ler("pontes/claude"); ponte = JSON.parse(d?.progresso || "null"); juntarPerguntas(JSON.parse(d?.perguntas || "[]")); } catch {}
+    let ponte = null; try { const d = await nuvem.ler("pontes/claude"); ponte = JSON.parse(d?.progresso || "null"); } catch {}
     await nuvem.trocar((r) => {
       let em = +localStorage.getItem("aprender-ajustes-em") || 0, a = null;
       if (r) {
@@ -154,7 +154,6 @@ async function ligarBanco() {
     }
   }, () => {});
   db.collection("pedidos").onSnapshot((s) => desenharPedidos(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {});
-  db.doc("config/perguntas").onSnapshot((s) => { if (!s.exists) return; juntarPerguntas(s.data().lista); selo(); if (vista === "assuntos" && !$("#perguntas textarea:focus")) desenharPerguntas(); }, () => {});
   db.collection("relatos").onSnapshot((s) => desenharEquipe(s.docs.map((d) => d.data())), () => {});
 }
 
@@ -324,7 +323,7 @@ function minhasNotas() {
   return d;
 }
 // Aula que só existe na conta (pedida ao Claude) vai com os próprios dados no endereço, porque a versão web não a conhece.
-let planos = [], perguntas = [], meios = {}, fixos = new Set(), doArquivo = new Set();
+let planos = [], meios = {}, fixos = new Set(), doArquivo = new Set();
 const idYT = (v) => v.url.split("v=")[1]?.slice(0, 11) || "";
 const naWeb = (v, s) => `${config.versaoWeb}#` + new URLSearchParams({ v: v.id, ...(s != null ? { t: s } : {}), ...(fixos.has(v.id) ? {} : { yt: idYT(v), n: v.titulo, a: v.t }) });
 let yt = null;
@@ -710,41 +709,10 @@ function exInicio() {
     el("h2", {}, "Escolher assunto"), el("label", { for: "exa", class: "nota" }, "Só os já liberados"), sel, el("button", { onclick: () => sessao(sel.value) }, "Praticar este assunto"));
 }
 const praticar = (t, video) => { const de = vista; ir("exercicios"); sessao(t, video, de); };
-function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length, b = $("#bd"); b.hidden = !n; b.textContent = n; const m = abertas().length, c = $("#bp"); c.hidden = !m; c.textContent = m; }
-
-// ---------- Perguntas para a pessoa ----------
-// Fila única de todos os agentes, em ordem de importância: perguntas.json, a coleção do banco (config/perguntas) e a ponte. Uma de cada vez.
-const juntarPerguntas = (l) => { for (const p of l || []) if (M.perguntaOk(p)) { const i = perguntas.findIndex((x) => x.id === p.id); if (i < 0) perguntas.push(p); else perguntas[i] = p; } };
-const abertas = () => M.semResposta(estado, perguntas, Date.now());
-function cartaoPergunta(p, seguir) {
-  const cx = el("div", { class: "pergunta" }), area = el("textarea", { rows: 4, maxlength: M.P.problemaLetras, "aria-label": "Sua resposta", placeholder: "Escreva com os detalhes que quiser" });
-  const agora = () => Date.now(), pronto = (t) => {
-    const mais = abertas().filter((x) => x.id !== p.id);
-    cx.dataset.fim = 1; cx.replaceChildren(el("p", { class: "de" }, `Pergunta de ${p.de}`), el("h2", {}, p.texto), el("p", { role: "status" }, t), el("div", { class: "linha" },
-      mais.length > 0 && el("button", { class: "cheio", onclick: () => cx.replaceWith(cartaoPergunta(mais[0], seguir)) }, "Próxima pergunta"), seguir && el("button", { class: mais.length ? "" : "cheio", onclick: seguir }, "Continuar"),
-      el("button", { onclick: () => cx.replaceWith(cartaoPergunta(p, seguir)) }, "Mudar resposta")));
-  };
-  const dar = (o, t) => { const x = agora(); mudar((e) => M.responderPergunta(e, p, o, t, x)); selo(); pronto(`Guardado: ${t}`); };
-  const enviar = el("button", { class: "cheio", disabled: true, onclick: () => dar(-1, area.value.trim()) }, "Enviar"), livre = el("div", { class: "livre", hidden: p.opcoes.length > 0 }, area, enviar);
-  area.addEventListener("input", () => { enviar.disabled = !area.value.trim(); });
-  const dada = estado.resp?.[p.id]?.r, ops = p.opcoes.map((x, i) => el("button", { class: "op", onclick: () => dar(i, x.r) }, el("span", {}, el("strong", {}, x.r), p.recomendada === i && el("small", {}, " Sugestão"), x.c && el("small", {}, x.c))));
-  // Opção com vídeo: os trechos ficam lado a lado, para comparar. Tocar um pausa os outros.
-  const vs = p.opcoes.filter((x) => x.video).map((x) => el("figure", {}, el("video", { src: x.video, controls: true, playsinline: true, preload: "metadata", "aria-label": `Vídeo ${x.r}`, onplay: (ev) => { if (atual?.tocando) atual.pausar(); for (const o of cx.querySelectorAll("video")) if (o !== ev.currentTarget) o.pause(); } }), el("figcaption", {}, x.r)));
-  if (vs.length) { const o = new IntersectionObserver((l) => { for (const x of l) if (!x.isIntersecting) x.target.querySelector("video").pause(); }); for (const f of vs) o.observe(f); } // saiu da tela, para
-  if (vs.length) ops.unshift(el("div", { class: "lado" }, ...vs));
-  if (p.opcoes.length) ops.push(el("button", { class: "op", "aria-expanded": "false", onclick: (ev) => { livre.hidden = false; ev.currentTarget.setAttribute("aria-expanded", "true"); area.focus(); } }, el("span", {}, el("strong", {}, "Outro"), el("small", {}, "Escrever a minha resposta."))));
-  cx.append(...[el("p", { class: "de" }, `Pergunta de ${p.de}`), el("h2", {}, p.texto), p.porque && el("p", { class: "fraca" }, p.porque), ...(p.videos || []).map(aulaPorId).filter(Boolean).map(botaoVideo), dada && el("p", { class: "nota" }, `Sua resposta: ${dada}`), ...ops, livre,
-    el("div", { class: "linha" }, el("button", { onclick: () => { const x = agora(); if (!dada) mudar((e) => M.adiarPergunta(e, p, x)); selo(); pronto(dada ? "Resposta mantida." : `Volta em ${M.P.perguntaAdiar} ${M.P.perguntaAdiar === 1 ? "hora" : "horas"}.`); } }, dada ? "Manter" : "Responder depois"))].filter(Boolean));
-  return cx;
-}
-function desenharPerguntas() {
-  const l = abertas(), dadas = perguntas.filter((p) => estado.resp?.[p.id]?.r != null).sort((a, b) => estado.resp[b.id].em - estado.resp[a.id].em).slice(0, 30);
-  $("#perguntas").replaceChildren(...[l.length && el("h2", {}, l.length === 1 ? "1 pergunta para você" : `${l.length} perguntas para você`), l.length && cartaoPergunta(l[0]),
-    dadas.length && el("details", { class: "partes" }, el("summary", {}, `Suas respostas (${dadas.length})`), ...dadas.map((p) => el("div", { class: "item" }, el("b", {}, p.texto), el("div", {}, estado.resp[p.id].r), p.feito && el("div", { class: "nota" }, p.feito), el("button", { onclick: (ev) => ev.currentTarget.closest(".item").replaceWith(cartaoPergunta(p)) }, "Mudar"))))].filter(Boolean));
-}
+function selo() { const n = M.revisoes(estado, comQuestao(), Date.now()).length, b = $("#bd"); b.hidden = !n; b.textContent = n; }
 
 // ---------- Achar um vídeo ----------
-// Todo vídeo citado em pergunta, aviso ou plano abre por aqui: o botão leva ao cartão, a busca acha pelo nome, pelo assunto ou pelo canal.
+// Todo vídeo citado em aviso ou plano abre por aqui: o botão leva ao cartão, a busca acha pelo nome, pelo assunto ou pelo canal.
 const botaoVideo = (x) => el("button", { class: "passo", onclick: () => abrirVideo(x) }, ic("assistir"), el("span", {}, x.titulo, el("span", { class: "nota" }, [as(x.t)?.nome, x.canal || (x.formato === "vertical" ? (x.id.startsWith("m-") ? "Vídeo misto" : "Feito por nós") : "")].filter(Boolean).join(" · "))), estado.v_[x.id] && el("span", { class: "nota" }, "visto"));
 const liso = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function achar(texto) {
@@ -836,7 +804,6 @@ function escolherVideo() {
   return null;
 }
 function novoCartao() {
-  if (M.P.perguntasFeed && nCartao + 1 === M.P.perguntaCartao && !$("#feed .pergunta")) { const p = abertas()[0]; if (p) { nCartao++; return el("article", { class: "card cq" }, el("div", { class: "rol" }, cartaoPergunta(p, () => proximoCartao($("#feed .pergunta").closest(".card"))))); } }
   const x = escolherVideo(), repetido = x && (estado.v_[raiz(x)] || estado.v_[x.id] || naTela.includes(raiz(x)));
   if (++nCartao % M.P.exercicioACada === 0 || (nCartao > 1 && repetido && nCartao % 2 === 0)) { // sem vídeo novo, entram mais exercícios
     // Exercício rápido: de preferência das etapas dos planos em que a pessoa já viu aula.
@@ -859,8 +826,7 @@ let pedido = false; // a pessoa abriu um vídeo: a chegada do progresso não ref
 function abrirVideo(c) { pedido = true; const f = $("#feed"), n = cartaoDe(c); f.append(n); olho.observe(n); ir("videos"); n.scrollIntoView(); encher(2); }
 
 // ---------- Assuntos ----------
-function desenharAssuntos(guardarPerguntas = false) {
-  if (!guardarPerguntas) desenharPerguntas();
+function desenharAssuntos() {
   desenharAchar(); desenharPlanos();
   const agora = Date.now(), cx = $("#as"), av = el("div", { class: "exp" }), antes = new Set([...cx.querySelectorAll("details[open]")].map((d) => d.dataset.g));
   const linha = (a) => {
@@ -1073,7 +1039,7 @@ $("#feed").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowU
 
 async function iniciar(antes) {
   const ler = (f) => fetch(f + ".json" + (window.APRENDER_VERSAO ? "?v=" + window.APRENDER_VERSAO : "")).then((r) => { if (!r.ok) throw Error(f); return r.json(); });
-  try { [assuntos, cenas, questoes, videos, trechos, grupos, config, planos, perguntas, meios] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config", "planos", "perguntas", "meio"].map(ler)); }
+  try { [assuntos, cenas, questoes, videos, trechos, grupos, config, planos, meios] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config", "planos", "meio"].map(ler)); }
   catch { $("#feed").append(el("p", { style: "color:#fff;padding:24px" }, "Não consegui carregar o conteúdo. Feche e abra o aplicativo.")); return; }
   ids = new Set(assuntos.map((a) => a.id)); fixos = new Set(videos.map((v) => v.id)); doArquivo = new Set([...cenas, ...questoes, ...videos].map((x) => x.id));
   try { escolhas = JSON.parse(localStorage.getItem("aprender-ajustes") || "{}") || {}; } catch {}
