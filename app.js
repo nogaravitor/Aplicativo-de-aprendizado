@@ -377,17 +377,19 @@ function cartaoPronto(v) {
     ...outrasPartes(v, (s, f) => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; ex.classList.remove("chama"); resto = fimT() != null && s >= fimT(); rotulo(); tocar(s, f); }),
     el("details", { class: "partes" }, el("summary", {}, "Sobre a aula"), ...sobre, el("p", { class: "fraca" }, "Quer outro recorte? Marque enquanto o vídeo toca."), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"), volta, abrir))), el("div", { class: "pe" }, som, ex, bNota(v), acao("assistir", "Próximo", () => proximoCartao(n))));
   // O player do YouTube só recebe o idioma da legenda ao abrir: a troca reabre no mesmo segundo.
+  let legendaEm = null;
   const idi = estrangeira && seletorIdioma(v.idioma, () => { if (!pl) return; const t = pronto ? Math.floor(pl.getCurrentTime?.() || 0) : comeco; pl.destroy?.(); pl = null; pronto = false; comeco = t; n.entrar(); });
   quadro.append(caixa, el("div", { class: "comandos" }, vel, idi, cont, botaoCheia(quadro, () => true)));
   contar(); acertarSom(); rotulo();
   n.entrar = async () => {
     if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p; vigiar(); idi && idi.acertar();
+    if (pl && estrangeira && legendaEm !== emOriginal()) { if (pronto) comeco = Math.floor(pl.getCurrentTime?.() || 0); pl.destroy?.(); pl = null; pronto = false; } // o idioma mudou em outro cartão
     if (pronto) { acertarSom(); if (pl.getPlayerState?.() === 0) tocar(); else if (!p.tocando) pl.playVideo(); return; }
     if (pl) return;
     try {
       const Y = await carregarYT(); if (!querer || pl) return;
       const alvo = el("div"); caixa.replaceChildren(alvo);
-      pl = new Y.Player(alvo, { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0, fs: 0, origin: location.origin, ...(estrangeira ? { hl: "pt", cc_load_policy: 1, cc_lang_pref: emOriginal() ? v.idioma : "pt" } : {}) }, events: {
+      legendaEm = emOriginal(); pl = new Y.Player(alvo, { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0, fs: 0, origin: location.origin, ...(estrangeira ? { hl: "pt", cc_load_policy: 1, cc_lang_pref: emOriginal() ? v.idioma : "pt" } : {}) }, events: {
         onReady: () => { pronto = true; if (querer) tocar(); },
         onStateChange: (e) => { if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
         onError: () => { caixa.replaceChildren(el("p", {}, "Este vídeo não tocou aqui."), el("button", { onclick: () => proximoCartao(n) }, "Ver o próximo")); } } });
