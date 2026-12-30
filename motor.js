@@ -95,7 +95,7 @@
   // Problema descrito pela pessoa, com ou sem nota. Texto vazio apaga e a data impede que volte de outro aparelho.
   function descrever(e, x, d, agora, onde) { (e.rel ??= {})[x.id] = { d: String(d || "").trim().slice(0, P.problemaLetras || 600), em: agora, ...(onde ? { onde } : {}) }; }
   // Perguntas dos agentes para a pessoa. resp: { id: { r: texto da resposta, o: posição da opção ou -1 em "Outro", em } } ou { ate, em } quando ficou para depois.
-  const semResposta = (e, l, agora) => l.filter((p) => { const r = e.resp?.[p.id]; return !p.fechada && (!r || (r.r == null && r.ate <= agora)); }).sort((a, b) => (a.ordem ?? 9) - (b.ordem ?? 9) || (a.criada || 0) - (b.criada || 0));
+  const semResposta = (e, l, agora) => l.filter((p) => { const r = e.resp?.[p.id]; return !p.fechada && p.onde !== "chat" && (!r || (r.r == null && r.ate <= agora)); }).sort((a, b) => (a.ordem ?? 9) - (b.ordem ?? 9) || (a.criada || 0) - (b.criada || 0));
   function responderPergunta(e, p, o, texto, agora) { (e.resp ??= {})[p.id] = { r: String(texto).trim().slice(0, 1000), o, em: agora }; }
   function adiarPergunta(e, p, agora) { (e.resp ??= {})[p.id] = { ate: agora + P.perguntaAdiar * 36e5, em: agora }; }
   const perguntaOk = (p) => !!(p && /^p-[\w-]{1,60}$/.test(p.id) && txt(p.texto, 200) && txt(p.de, 40) && (p.porque === undefined || txt(p.porque, 400)) && (p.videos === undefined || (Array.isArray(p.videos) && p.videos.length <= 3 && p.videos.every((v) => /^[\w-]{1,60}$/.test(v)))) && Array.isArray(p.opcoes) && p.opcoes.length <= 4 && p.opcoes.every((o) => txt(o.r, 60) && (o.c === undefined || txt(o.c, 200)) && (o.video === undefined || /^clipes\/[\w-]+\.mp4$/.test(o.video)) && !/^outr[oa]$/i.test(o.r)));
@@ -210,6 +210,8 @@
     for (const [k, a] of Object.entries(outro.meio || {})) if (a && typeof a === "object") { const b = e.meio?.[k] || {}, x = { ...a, ...b }; if (a.ini && b.ini) x.ini = Math.min(a.ini, b.ini); (e.meio ??= {})[k] = x; }
     for (const [k, t] of Object.entries(outro.avx || {})) if (Number.isFinite(t) && !(e.avx?.[k] >= t)) { (e.avx ??= {})[k] = t; if (e.av?.[k]?.em <= t) delete e.av[k]; }
     for (const [k, a] of Object.entries(outro.av || {})) if (a?.n >= 1 && a.n <= 5 && !(e.av?.[k]?.em >= a.em) && !(e.avx?.[k] >= a.em)) (e.av ??= {})[k] = a;
+    // Medidas da tela do aparelho (ajuste medirTela): valem as mais recentes dos dois lados.
+    if (Array.isArray(outro.ap)) e.ap = [...new Map([...(e.ap || []), ...outro.ap].filter((a) => Number.isFinite(a?.em)).map((a) => [a.em, a])).values()].sort((a, b) => a.em - b.em).slice(-(P.medidasMax || 12));
     return faltam.length;
   }
   g.M = { juntar, DIA, P, ajustar, novo, topico, intervalo, atraso, atual, vencido, aberto, peso, fatia, sortear, responder, liberar, chaves, recusado, darNota, tirarNota, descrever, semResposta, responderPergunta, adiarPergunta, perguntaOk, agrado, escolherQuestao, escolherAssunto, revisoes, expr, valido, https };

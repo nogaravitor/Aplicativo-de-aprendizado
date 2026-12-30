@@ -87,7 +87,7 @@ async function sincronizar() {
 }
 async function ligarNuvem() {
   if (!WEB || !config.nuvem) return;
-  try { nuvem = await import("./nuvem.js"); nuvem.ligar(config.nuvem, (c) => { conta = c; mostrarNuvem(c ? "Salvando…" : ""); if (c) sincronizar(); }); }
+  try { nuvem = await import("./nuvem.js" + (window.APRENDER_VERSAO ? "?v=" + window.APRENDER_VERSAO : "")); nuvem.ligar(config.nuvem, (c) => { conta = c; mostrarNuvem(c ? "Salvando…" : ""); if (c) sincronizar(); }); }
   catch { mostrarNuvem("Não consegui abrir a conta agora. Tudo está guardado neste aparelho."); }
   addEventListener("online", sincronizar);
   document.addEventListener("visibilitychange", () => sincronizar());
@@ -358,9 +358,9 @@ function cartaoPronto(v) {
   const olharMeio = () => {
     const t = pl.getCurrentTime?.() || 0, a = antesT, m = estado.meio?.[v.id]; antesT = t; if (!m?.ini) guardarMeio({ ini: Date.now() });
     if (meio.grupo !== "com" || m?.r || a == null || a >= meio.em || t < meio.em || t - a > 4) return;
-    const q = questoes.find((x) => x.id === meio.pergunta); if (!q) return; const fimMeio = (r) => { caixaMeio.remove(); guardarMeio({ r }); }, seguirV = () => { caixaMeio.remove(); querer = true; pl.playVideo(); };
+    const q = questoes.find((x) => x.id === meio.pergunta); if (!q) return; const tirarMeio = () => { caixaMeio.remove(); n.classList.remove("commeio"); }, fimMeio = (r) => { tirarMeio(); guardarMeio({ r }); }, seguirV = () => { tirarMeio(); querer = true; pl.playVideo(); };
     if (soQuadro()) sairCheia(); p.pausar();
-    const caixaMeio = el("div", { class: "meio" }, el("button", { onclick: () => { fimMeio("pulou"); seguirV(); } }, "Pular"), cartaoQuestao(q, seguirV, { texto: "Sobre a parte que acabou", seguir: "Continuar o vídeo", marca: "meio", plano: planoDe.get(v.id), respondeu: () => { guardarMeio({ r: "respondeu" }); caixaMeio.firstChild.remove(); } }));
+    n.classList.add("commeio"); const caixaMeio = el("div", { class: "meio" }, el("button", { onclick: () => { fimMeio("pulou"); seguirV(); } }, "Pular"), cartaoQuestao(q, seguirV, { texto: "Sobre a parte que acabou", seguir: "Continuar o vídeo", marca: "meio", plano: planoDe.get(v.id), respondeu: () => { guardarMeio({ r: "respondeu" }); caixaMeio.firstChild.remove(); } }));
     n.querySelector(".palco").prepend(caixaMeio); caixaMeio.scrollIntoView({ block: "nearest" });
   };
   const vigiar = () => { clearInterval(vigia); vigia = setInterval(() => { if (meio && pronto && p.tocando) olharMeio(); if (!pronto || !p.tocando || Date.now() - mudoEm < 1500) return; const m = pl.isMuted?.(); if (m != null && m !== mudo) { mudo = m; ligarSom(!m); acertarSom(); } }, 700); };
@@ -391,7 +391,7 @@ function cartaoPronto(v) {
       const alvo = el("div"); caixa.replaceChildren(alvo);
       legendaEm = emOriginal(); pl = new Y.Player(alvo, { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0, fs: 0, origin: location.origin, ...(estrangeira ? { hl: "pt", cc_load_policy: 1, cc_lang_pref: emOriginal() ? v.idioma : "pt" } : {}) }, events: {
         onReady: () => { pronto = true; if (querer) tocar(); },
-        onStateChange: (e) => { if (e.data !== 3) { n.classList.toggle("rodando", e.data === 1); if (n === cartaoNaTela) document.body.classList.toggle("rodando", e.data === 1); } if (e.data === 0 && document.fullscreenElement === quadro) sairCheia(); if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
+        onStateChange: (e) => { if (e.data !== 3) { n.classList.toggle("rodando", e.data === 1); if (n === cartaoNaTela) { document.body.classList.toggle("rodando", e.data === 1); if (e.data === 1) medirDeitado(); } } if (e.data === 0 && document.fullscreenElement === quadro) sairCheia(); if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
         onError: () => { caixa.replaceChildren(el("p", {}, "Este vídeo não tocou aqui."), el("button", { onclick: () => proximoCartao(n) }, "Ver o próximo")); } } });
     } catch { caixa.replaceChildren(el("p", {}, "Sem conexão com o YouTube. Os exercícios funcionam mesmo assim."), el("button", { onclick: () => praticar(v.t) }, "Fazer exercícios")); }
   };
@@ -449,7 +449,7 @@ function mostrarControles() {
   if (!cartaoNaTela?.classList.contains("imersivo") || !M.P.sumirControles) return;
   tQuieto = setTimeout(() => { if (vista !== "videos" || !cartaoNaTela) return; if (atual?.tocando && !$(".mais", cartaoNaTela)) document.body.classList.add("quieto"); else mostrarControles(); }, M.P.sumirControles * 1000);
 }
-function chegou(n) { cartaoNaTela = n; acertarGiro(); rotuloCheia(); document.body.dataset.cartao = n.classList.contains("imersivo") ? "imersivo" : n.querySelector(".tela") ? "yt" : "fixo"; if (!n.classList.contains("imersivo") || !document.body.classList.contains("quieto")) mostrarControles(); }
+function chegou(n) { cartaoNaTela = n; document.body.classList.toggle("rodando", n.classList.contains("rodando")); acertarGiro(); rotuloCheia(); document.body.dataset.cartao = n.classList.contains("imersivo") ? "imersivo" : n.querySelector(".tela") ? "yt" : "fixo"; if (!n.classList.contains("imersivo") || !document.body.classList.contains("quieto")) mostrarControles(); }
 $("#feed").addEventListener("click", (e) => {
   if (!cartaoNaTela?.contains(e.target)) return;
   if (!e.composedPath().some((x) => x.matches?.("button,a,input,select,textarea,summary,label"))) entrarCheia();
@@ -487,7 +487,7 @@ async function telaCheia(alvo, deitado) {
   if (soQuadro()) return sairCheia();
   if (!deitado) { if (document.fullscreenElement) { cheiaSozinha = false; return sairCheia(); } alvo = RAIZ; cheiaSozinha = true; }
   try { await alvo.requestFullscreen({ navigationUI: "hide" }); } catch { return avisar("Este navegador não abriu a tela cheia."); }
-  if (deitado) try { await screen.orientation.lock("landscape"); } catch {}
+  if (deitado) { try { await screen.orientation.lock("landscape"); } catch {} sentirGiro(); conferirSaida("botão"); }
 }
 // Ao tocar num vídeo ou escolher um, a página vai para a tela cheia (ajuste cheiaAuto). Só no celular, e só com um toque da pessoa.
 function entrarCheia() { if (M.P.cheiaAuto && cheiaSozinha && podeCheia() && !document.fullscreenElement && matchMedia("(pointer:coarse)").matches && navigator.userActivation?.isActive) RAIZ.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
@@ -499,6 +499,33 @@ const rotuloCheia = () => {
 };
 // Com o celular deitado o player ocupa tudo mesmo sem a tela cheia do navegador: Sair devolve o painel ao lado, até o celular voltar a ficar em pé.
 const sairPagina = () => { cheiaSozinha = false; return sairCheia(); };
+// Outra saída, que não depende do botão: com a tela travada deitada, voltar o celular para em pé sai da tela cheia (ajuste girarSai).
+function sentirGiro() {
+  if (!M.P.girarSai) return; let deitou = false, desde = 0;
+  const ver = (e) => {
+    if (!soQuadro()) return removeEventListener("devicemotion", ver);
+    const g = e.accelerationIncludingGravity, x = Math.abs(g?.x ?? 0), y = Math.abs(g?.y ?? 0);
+    if (x > 7) { deitou = true; desde = 0; } else if (deitou && y > 7.5 && x < 4) { desde ||= Date.now(); if (Date.now() - desde > M.P.girarEspera * 1000) { removeEventListener("devicemotion", ver); sairCheia(); } } else desde = 0;
+  };
+  addEventListener("devicemotion", ver);
+}
+// Depois de entrar, o aplicativo confere na tela de verdade se há um Sair que dá para tocar. Se não houver, sai sozinho. As medidas vão para o progresso (ap), para achar defeitos que só acontecem no aparelho.
+const deitadoCheio = () => WEB && document.body.classList.contains("rodando") && !document.body.classList.contains("recolhido") && !!cartaoNaTela?.matches(".pronto:not(.commeio)") && matchMedia("(max-height:560px) and (orientation:landscape)").matches;
+const saidaVisivel = () => [...document.querySelectorAll(".bsair,.nsair,.bcheia[data-s=true]")].find((b) => { const r = b.getBoundingClientRect(); return r.width >= 40 && r.height >= 40 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+function medir(via, mais = {}) {
+  if (!M.P.medirTela) return; const q = (x) => { const r = x?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height].map(Math.round) : null; };
+  const nav = navigator.userAgentData?.brands?.filter((b) => !/Not.?A|Chromium/i.test(b.brand)).map((b) => `${b.brand} ${b.version}`).join(", ") || (navigator.userAgent.match(/(Firefox|SamsungBrowser|Chrome|Version)\/\d+/g) || []).join(" ");
+  const m = { em: Date.now(), via, v: versao?.v || "", janela: [innerWidth, innerHeight], tela: [screen.width, screen.height], escala: devicePixelRatio, giro: screen.orientation?.type || "", instalado: matchMedia("(display-mode:standalone)").matches, nav, player: q(cartaoNaTela?.querySelector(".tela,video")), ...mais };
+  mudar((e) => { e.ap = [...(e.ap || []), m].slice(-M.P.medidasMax); });
+}
+function conferirSaida(via) {
+  setTimeout(() => {
+    if (!soQuadro() && !deitadoCheio()) return; const s = saidaVisivel(), r = s?.getBoundingClientRect(); medir(via, { sair: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null });
+    if (!s && cartaoNaTela?.classList.contains("pronto")) { sairDeitado(); avisar("O botão Sair não coube nesta tela. Voltei ao tamanho normal."); }
+  }, 900);
+}
+let tMedir = 0; const medirDeitado = () => { clearTimeout(tMedir); tMedir = setTimeout(() => { if (deitadoCheio() && !soQuadro()) conferirSaida("girou"); }, 400); };
+addEventListener("resize", medirDeitado);
 function sairDeitado() { document.body.classList.add("recolhido"); if (soQuadro()) sairCheia(); else if (document.fullscreenElement) sairPagina(); }
 matchMedia("(orientation:portrait)").addEventListener("change", (e) => { if (e.matches) document.body.classList.remove("recolhido"); });
 let eraRaiz = false;
@@ -890,7 +917,7 @@ function desenharAjustes() {
     d.open = abertosAntes.has(g.grupo); return d;
   });
   const mn = minhasNotas(); mn.open = abertosAntes.has("notas");
-  $("#aj").replaceChildren(...(WEB && config.nuvem ? [blocoNuvem()] : []), prop, mn, ...blocos, levar(), ...(WEB ? [el("p", { class: "nota", style: "margin-top:18px" }, "Para pedir conteúdo ao Claude: ", link("abrir o Aprender no Claude", "https://claude.ai/artifact/PQXSezRvC5RdJA18zppZxb"), ".")] : []));
+  $("#aj").replaceChildren(...(WEB && config.nuvem ? [blocoNuvem()] : []), prop, mn, ...blocos, levar(), blocoVersao(), ...(WEB ? [el("p", { class: "nota", style: "margin-top:18px" }, "Para pedir conteúdo ao Claude: ", link("abrir o Aprender no Claude", "https://claude.ai/artifact/PQXSezRvC5RdJA18zppZxb"), ".")] : []));
 }
 function levar() {
   const cx = el("textarea", { id: "cod", rows: 3, placeholder: "Cole aqui o código copiado na outra versão", "aria-label": "Código do progresso" });
@@ -904,7 +931,7 @@ async function avaliar(alvo, b) {
   b.disabled = true; alvo.textContent = "O Avaliador está analisando…"; const agora = Date.now();
   const dados = assuntos.filter((a) => estado.t[a.id]?.n).map((a) => { const t = estado.t[a.id]; return { assunto: a.nome, proficiencia: +M.atual(t, agora).toFixed(2), respostas: t.tot, acertos: t.ok, diasDesdeUltima: Math.floor((agora - t.ult) / M.DIA), ultimas: estado.log.filter((l) => questoes.find((q) => q.id === l[1])?.t === a.id).slice(-8).map((l) => ({ certo: !!l[2], dif: questoes.find((q) => q.id === l[1]).dif })) }; });
   try {
-    const r = await sample(`Você é o Avaliador de um aplicativo de estudo. O aluno vai prestar provas de engenharia (Embraer PEE, Petrobras) e quer cultura geral. Avalie o desempenho em português do Brasil, falando com "você", texto simples sem Markdown, até 170 palavras: o que está firme, o que reforçar primeiro e por quê, e um plano para os próximos 3 dias. Com menos de 5 respostas num assunto, diga que ainda não dá para concluir. Use só estes dados: ${JSON.stringify(dados)}`, { onText: ({ text }) => { alvo.textContent = text; } });
+    const r = await sample(`Você é o Avaliador de um aplicativo de estudo. O aluno quer dominar os fundamentos para concursos de engenharia de qualquer órgão ou banca, sem foco em uma prova só, e quer cultura geral. Avalie o desempenho em português do Brasil, falando com "você", texto simples sem Markdown, até 170 palavras: o que está firme, o que reforçar primeiro e por quê, e um plano para os próximos 3 dias. Com menos de 5 respostas num assunto, diga que ainda não dá para concluir. Use só estes dados: ${JSON.stringify(dados)}`, { onText: ({ text }) => { alvo.textContent = text; } });
     alvo.textContent = r.text;
   } catch { alvo.textContent = "Não consegui avaliar agora. Tente de novo em instantes."; }
   b.disabled = false;
@@ -978,6 +1005,32 @@ function desenharEquipe(l) {
   $("#eq").replaceChildren(...(l.length ? l.map((r) => el("div", { class: "item" }, el("b", {}, `${r.agente}: ${r.nota}`), el("p", { style: "margin:4px 0" }, String(r.resumo || "")), r.melhorar && el("div", { class: "nota" }, "A melhorar: " + r.melhorar))) : [el("p", { class: "nota" }, "Os relatos dos agentes aparecem aqui.")]));
 }
 
+// ---------- Versão ----------
+// versao.json diz qual é a versão publicada. A web confere ao abrir, ao voltar para o aplicativo e de tempos em tempos (ajuste conferirVersao), e troca sozinha quando não há nada em uso.
+let versao = null, versaoNova = null;
+const podeTrocar = () => !atual?.tocando && !document.fullscreenElement && ![...document.querySelectorAll(".q,.meio")].some((q) => { const r = q.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < innerHeight; }) && ![...document.querySelectorAll("textarea,input[type=text],input[type=search]")].some((c) => c === document.activeElement || (c.tagName === "TEXTAREA" && c.value.trim() && c.offsetParent));
+async function trocarVersao() {
+  if (!versaoNova) return; salvar(); try { sessionStorage.setItem("aprender-troca", JSON.stringify({ v: versaoNova.v, em: Date.now() })); } catch { return; }
+  try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch {}
+  location.reload();
+}
+function tentarTrocar() { if (!versaoNova || !podeTrocar()) return; let t = null; try { t = JSON.parse(sessionStorage.getItem("aprender-troca")); } catch {} if (t?.v === versaoNova.v && Date.now() - t.em < 6e5) return; trocarVersao(); } // o servidor pode demorar a entregar a nova: sem repetir em seguida
+async function conferirVersao() {
+  if (!WEB || !versao) return null;
+  try { const j = await (await fetch("versao.json?t=" + Date.now(), { cache: "no-store" })).json(); versaoNova = j.v && j.v !== versao.v ? j : null; if (versaoNova) { if (vista === "ajustes") desenharAjustes(); tentarTrocar(); } return !!versaoNova; } catch { return null; }
+}
+function ligarVersao() {
+  if (!WEB) return; conferirVersao(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") conferirVersao(); }); addEventListener("pageshow", (e) => { if (e.persisted) conferirVersao(); }); addEventListener("online", conferirVersao);
+  if (M.P.conferirVersao > 0) setInterval(conferirVersao, M.P.conferirVersao * 6e4);
+  try { const t = JSON.parse(sessionStorage.getItem("aprender-troca")); if (t?.v === versao?.v) { sessionStorage.removeItem("aprender-troca"); avisar("Aplicativo atualizado."); } } catch {}
+}
+function blocoVersao() {
+  const u = (estado.ap || []).filter((a) => a.sair !== undefined).at(-1), r = el("p", { class: "nota", role: "status" });
+  return el("div", { class: "prop", id: "versao" }, el("b", {}, "Versão do aplicativo"), el("p", {}, versao ? `${versao.quando} (${versao.v.slice(0, 6)})` : "Não identificada."),
+    WEB && (versaoNova ? el("button", { class: "cheio", onclick: trocarVersao }, `Atualizar para a de ${versaoNova.quando}`) : el("button", { onclick: async () => { r.textContent = "Procurando…"; const n = await conferirVersao(); if (r.isConnected) r.textContent = n === null ? "Não consegui conferir agora." : n ? "" : "Você já está na versão mais nova."; } }, "Procurar atualização")), r,
+    M.P.medirTela && el("p", { class: "nota" }, `Tela: ${innerWidth} × ${innerHeight}, escala ${+devicePixelRatio.toFixed(2)}.${u ? ` Última tela cheia: ${u.janela.join(" × ")}, botão Sair ${u.sair ? "visível" : "não apareceu"}.` : ""}`));
+}
+
 // ---------- Navegação ----------
 const vis0 = () => { const f = $("#feed"); const y = f.scrollTop + f.clientHeight / 3; return [...f.children].findLast((c) => c.offsetTop - f.offsetTop <= y); };
 const VISTAS = ["videos", "exercicios", "assuntos", "pedir", "ajustes"];
@@ -988,6 +1041,7 @@ function mostrar(v) {
   if (v === "videos") entrarCheia(); else if (document.fullscreenElement) sairCheia();
   for (const x of VISTAS) { $("#" + x).hidden = x !== v; const a = $(`nav a[href="#${x}"]`); x === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
   if (v === "exercicios" && !$("#ex .q")) exInicio(); if (v === "videos") vis0()?.entrar?.(); if (v === "assuntos") desenharAssuntos(); if (v === "ajustes") desenharAjustes();
+  if (v !== "exercicios" && v !== "videos") setTimeout(tentarTrocar, 300);
 }
 const daHash = () => location.hash === "#achar" ? "assuntos" : VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "videos";
 function ir(v) { mostrar(v); if (location.hash !== "#" + v) history.state?.camada ? history.replaceState(null, "", "#" + v) : location.hash = v; }
@@ -1010,12 +1064,12 @@ $("#fped").addEventListener("submit", pedir);
 $("#feed").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && e.target === $("#feed")) { e.preventDefault(); $("#feed").scrollBy({ top: d * $("#feed").clientHeight, behavior: "smooth" }); } });
 
 async function iniciar(antes) {
-  const ler = (f) => fetch(f + ".json").then((r) => { if (!r.ok) throw Error(f); return r.json(); });
+  const ler = (f) => fetch(f + ".json" + (window.APRENDER_VERSAO ? "?v=" + window.APRENDER_VERSAO : "")).then((r) => { if (!r.ok) throw Error(f); return r.json(); });
   try { [assuntos, cenas, questoes, videos, trechos, grupos, config, planos, perguntas, meios] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config", "planos", "perguntas", "meio"].map(ler)); }
   catch { $("#feed").append(el("p", { style: "color:#fff;padding:24px" }, "Não consegui carregar o conteúdo. Feche e abra o aplicativo.")); return; }
   ids = new Set(assuntos.map((a) => a.id)); fixos = new Set(videos.map((v) => v.id)); doArquivo = new Set([...cenas, ...questoes, ...videos].map((x) => x.id));
   try { escolhas = JSON.parse(localStorage.getItem("aprender-ajustes") || "{}") || {}; } catch {}
-  M.ajustar(grupos, escolhas); vestir();
+  versao = await ler("versao").catch(() => null); M.ajustar(grupos, escolhas); vestir();
   $("nav").append(acao("sair", "Sair", sairPagina, { class: "nsair", "aria-label": "Sair da tela cheia" }));
   for (const a of document.querySelectorAll("nav a")) $("i", a).prepend(ic(a.dataset.ic));
   listarAssuntos(); $("#pa").addEventListener("change", () => { $("#po").hidden = $("#pa").value !== OUTRO; });
@@ -1023,7 +1077,8 @@ async function iniciar(antes) {
   if (WEB) { document.body.classList.add("web"); try { const s = localStorage.getItem("aprender"); if (s) estado = normal(JSON.parse(s)); } catch {} $('nav a[href="#pedir"]').hidden = true; $("#fped").hidden = true; $("#pweb").hidden = false; tts = vozDoAparelho();
     addEventListener("storage", (e) => { if (e.key === "aprender" && juntarSalvo(e.newValue)) { selo(); atualizarTela(); } });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); }
-  const veio = /^#v=/.test(location.hash); encher(4); mostrar(daHash()); desenharEquipe([]); if (veio) porLink(); irAchar(); ligarBanco(); ligarNuvem();
+  const veio = /^#v=/.test(location.hash); encher(4); mostrar(daHash()); desenharEquipe([]); if (veio) porLink(); irAchar(); ligarBanco(); ligarNuvem(); ligarVersao();
+  if (M.P.medirTela && WEB) setTimeout(() => { if (versao && estado.ap?.at(-1)?.v !== versao.v) medir("abriu"); }, 1500);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pt: $("#pt").value, pa: $("#pa").value }));

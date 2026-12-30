@@ -127,7 +127,7 @@ body.rab #exercicios{height:calc(100% - var(--ra)/var(--z,1))}body.rab .cq.folha
 .rascunho canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none;cursor:crosshair;background:var(--bg)}
 @media(max-height:700px){.palco{gap:10px}.palco h2{font-size:22px}.vis li{padding:6px 12px;font-size:15px}.vis li+li{margin-top:15px}.vis li+li::before{top:-16px;font-size:13px}svg.g{max-height:27vh}.leg{font-size:14px}.big{font-size:44px}}
 /* Celular deitado: vídeo de um lado e texto do outro; folha de rascunho ao lado da questão. */
-@media(max-height:480px){nav a{min-height:44px;flex-direction:row;justify-content:center;gap:12px;padding:6px 2px}.card{max-width:none}
+@media(max-height:560px){nav a{min-height:44px;flex-direction:row;justify-content:center;gap:12px;padding:6px 2px}.card{max-width:none}
 body{--lp:min(calc(100dvh/var(--z,1)*16/9),calc(72vw/var(--z,1)))}
 .web .card.pronto{display:grid;grid-template:minmax(0,1fr) auto/var(--lp) minmax(0,1fr)}body.web[data-vista=videos] .card.pronto{padding-top:0}body.web .card.pronto .palco{padding-top:calc(var(--nav) + 8px)}
 body.web[data-cartao=yt][data-vista=videos] nav{left:var(--lp)}body.web[data-cartao=yt][data-vista=videos] nav a{font-size:0;gap:0}.web .pronto .pe :is(button,.bt){font-size:11px;padding-inline:0}
@@ -162,13 +162,13 @@ nav .nsair,.comandos .bsair{display:none}
 @media(orientation:landscape){.yt:fullscreen{flex-direction:row}.yt:fullscreen .tela{height:100%}.yt:fullscreen .comandos{flex-direction:column;box-sizing:content-box;width:var(--sair);padding:6px env(safe-area-inset-right,0) 6px 0}.yt:fullscreen .comandos .bsair{margin:0}}
 :root{--sair:56px}.comandos .bsair{flex-direction:column;justify-content:center;align-items:center;gap:2px;width:52px;min-height:56px;padding:4px 0;font-size:12px}
 /* Aula do YouTube com o celular deitado: tocando, o player ocupa a tela, com a faixa do Sair; ao pausar ou sair, os nossos botões voltam ao lado. */
-@media(max-height:480px) and (orientation:landscape){
+@media(max-height:560px) and (orientation:landscape){
 body.web.rodando:not(.recolhido)[data-cartao=yt][data-vista=videos] nav{display:none}
-body.web:not(.recolhido) .card.pronto.rodando:not(:has(.meio)){display:block}
-body.web:not(.recolhido) .card.pronto.rodando:not(:has(.meio))>:not(.quadro){display:none}
-body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .quadro{flex-direction:row}
-body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .tela{height:100%;min-width:0}
-body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .comandos{flex-direction:column;box-sizing:content-box;width:var(--sair);padding:6px env(safe-area-inset-right,0) 6px 0}
-body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .comandos>*{display:none}
-body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .comandos .bsair{display:flex}
+body.web:not(.recolhido) .card.pronto.rodando:not(.commeio){display:block}
+body.web:not(.recolhido) .card.pronto.rodando:not(.commeio)>:not(.quadro){display:none}
+body.web:not(.recolhido) .pronto.rodando:not(.commeio) .quadro{flex-direction:row}
+body.web:not(.recolhido) .pronto.rodando:not(.commeio) .tela{height:100%;min-width:0}
+body.web:not(.recolhido) .pronto.rodando:not(.commeio) .comandos{flex-direction:column;box-sizing:content-box;width:var(--sair);padding:6px env(safe-area-inset-right,0) 6px 0}
+body.web:not(.recolhido) .pronto.rodando:not(.commeio) .comandos>*{display:none}
+body.web:not(.recolhido) .pronto.rodando:not(.commeio) .comandos .bsair{display:flex}
 .paginacheia nav .nsair{padding:6px 2px;font-size:0}}

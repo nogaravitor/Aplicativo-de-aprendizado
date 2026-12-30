@@ -422,11 +422,11 @@
      ],
      [
       "petrobras",
-      "Petrobras: Eletrônica e Mecânica"
+      "Fundamentos de engenharia para concursos"
      ],
      [
-      "embraer-geral",
-      "Preparação geral: lógica e inglês"
+      "base-concursos",
+      "Lógica e línguas para concursos"
      ],
      [
       "controle-univesp",
@@ -550,6 +550,17 @@
     "max": 168,
     "passo": 1,
     "un": "h"
+   },
+   {
+    "id": "perguntaLembrar",
+    "nome": "Lembrar pergunta sem resposta a cada",
+    "tipo": "numero",
+    "padrao": 6,
+    "min": 0,
+    "max": 168,
+    "passo": 6,
+    "un": "h",
+    "nota": "0 desliga. Vai em uma mensagem só dela, no horário dos lembretes e fora do horário de silêncio."
    }
   ]
  },
@@ -656,6 +667,22 @@
     "nota": "Some a barra do navegador. Para sair, use o Voltar do celular ou o botão Sair."
    },
    {
+    "id": "girarSai",
+    "nome": "Voltar o celular para em pé sai da tela cheia",
+    "tipo": "liga",
+    "padrao": true
+   },
+   {
+    "id": "girarEspera",
+    "nome": "Tempo em pé antes de sair",
+    "tipo": "numero",
+    "padrao": 0.5,
+    "min": 0.2,
+    "max": 3,
+    "passo": 0.1,
+    "un": "s"
+   },
+   {
     "id": "sumirControles",
     "nome": "Botões somem do vídeo depois de (0 deixa sempre)",
     "tipo": "numero",
@@ -721,7 +748,8 @@
     "min": 0,
     "max": 100,
     "passo": 10,
-    "un": "%"
+    "un": "%",
+    "nota": "Conta provas de engenharia de vários órgãos e bancas, com peso igual para cada órgão."
    },
    {
     "id": "pesoNotas",
@@ -1020,6 +1048,38 @@
     "max": 80,
     "passo": 1,
     "un": "%"
+   }
+  ]
+ },
+ {
+  "grupo": "Versão e aparelho",
+  "itens": [
+   {
+    "id": "conferirVersao",
+    "nome": "Procurar versão nova a cada",
+    "tipo": "numero",
+    "padrao": 30,
+    "min": 0,
+    "max": 720,
+    "passo": 10,
+    "un": "min",
+    "nota": "Também confere ao abrir e ao voltar para o aplicativo. 0 deixa só esses dois."
+   },
+   {
+    "id": "medirTela",
+    "nome": "Guardar medidas da tela junto com o progresso",
+    "tipo": "liga",
+    "padrao": true,
+    "nota": "Só tamanho da tela, navegador, versão do aplicativo e posição do player e do botão Sair. Serve para corrigir defeitos que só aparecem no seu celular."
+   },
+   {
+    "id": "medidasMax",
+    "nome": "Quantas medidas guardar",
+    "tipo": "numero",
+    "padrao": 12,
+    "min": 1,
+    "max": 50,
+    "passo": 1
    }
   ]
  }
