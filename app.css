@@ -154,5 +154,21 @@ body.web[data-cartao=yt][data-vista=videos] nav{left:var(--lp)}body.web[data-car
 
 /* Nossos vídeos: a barra de cima é transparente, para não tampar a imagem. */
 :root [data-cartao=imersivo][data-vista=videos] nav{background:linear-gradient(#000c,#0007 70%,#0000);border:0}
-/* Aula do YouTube com o celular deitado: tocando, o player ocupa a tela toda; ao pausar, os nossos botões voltam ao lado dele, nunca por cima. */
-@media(max-height:480px) and (orientation:landscape){body.web.rodando[data-cartao=yt][data-vista=videos] nav{display:none}body.web .card.pronto.rodando:not(:has(.meio)){display:block}.web .card.pronto.rodando:not(:has(.meio))>:not(.quadro),.web .pronto.rodando:not(:has(.meio)) .comandos{display:none}}
+/* Saída visível em toda tela cheia. Página inteira: no menu. Aula do YouTube: em uma faixa ao lado do player, nunca por cima. */
+nav .nsair,.comandos .bsair{display:none}
+.paginacheia nav .nsair{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;margin:0;padding:8px 2px 7px;width:auto;border:0;border-radius:0;background:none;color:inherit;font-size:13px;line-height:1.2;font-weight:500}
+.yt:fullscreen .tela{flex:1 1 0;min-height:0;min-width:0;width:100%;aspect-ratio:auto}
+.yt:fullscreen .comandos>*{display:none}.yt:fullscreen .comandos .bsair{display:flex;margin:auto}
+@media(orientation:landscape){.yt:fullscreen{flex-direction:row}.yt:fullscreen .tela{height:100%}.yt:fullscreen .comandos{flex-direction:column;box-sizing:content-box;width:var(--sair);padding:6px env(safe-area-inset-right,0) 6px 0}.yt:fullscreen .comandos .bsair{margin:0}}
+:root{--sair:56px}.comandos .bsair{flex-direction:column;justify-content:center;align-items:center;gap:2px;width:52px;min-height:56px;padding:4px 0;font-size:12px}
+/* Aula do YouTube com o celular deitado: tocando, o player ocupa a tela, com a faixa do Sair; ao pausar ou sair, os nossos botões voltam ao lado. */
+@media(max-height:480px) and (orientation:landscape){
+body.web.rodando:not(.recolhido)[data-cartao=yt][data-vista=videos] nav{display:none}
+body.web:not(.recolhido) .card.pronto.rodando:not(:has(.meio)){display:block}
+body.web:not(.recolhido) .card.pronto.rodando:not(:has(.meio))>:not(.quadro){display:none}
+body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .quadro{flex-direction:row}
+body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .tela{height:100%;min-width:0}
+body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .comandos{flex-direction:column;box-sizing:content-box;width:var(--sair);padding:6px env(safe-area-inset-right,0) 6px 0}
+body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .comandos>*{display:none}
+body.web:not(.recolhido) .pronto.rodando:not(:has(.meio)) .comandos .bsair{display:flex}
+.paginacheia nav .nsair{padding:6px 2px;font-size:0}}
