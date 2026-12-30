@@ -88,8 +88,7 @@ svg.g{width:100%;height:auto;max-height:36vh;overflow:visible}.g .c{fill:none;st
 .quieto nav,.quieto .imersivo :is(.pe,.versoes,.comandos,.palco:not(.cena .palco)),.quieto .trecho::after{opacity:0;pointer-events:none}.quieto .imersivo :is(.pe,.versoes,.comandos) *{pointer-events:none}.quieto .trecho .leg,.quieto .trecho .quadro:fullscreen .leg{translate:0}
 .trecho .versoes{position:absolute;z-index:4;top:calc(var(--nav) + 6px);left:50%;translate:-50%;width:min(76%,260px);background:#1b1f27a0;color:#fff}.trecho:not(.vert) .versoes{top:auto;bottom:180px}.trecho .versoes button{color:#fff;background:none}.trecho .versoes button[aria-pressed=true]{background:#ffffff38;color:#fff}
 .versoes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ct) 10%,var(--cf))}.versoes button{min-height:42px;padding:4px 10px;font-size:15px;border-radius:9px;background:none}.versoes button[aria-pressed=true]{background:var(--ca);color:var(--cf)}
-.quadro:fullscreen{width:100%;height:100%}.quadro:fullscreen :is(video,.tela){flex:1 1 0;width:100%;min-height:0;max-height:none;height:auto;aspect-ratio:auto}
-@media(orientation:landscape){.yt:fullscreen{flex-direction:row}.yt:fullscreen .comandos{flex-direction:column;width:128px;padding:8px;justify-content:space-between}.yt:fullscreen .comandos>*{flex:none;width:100%;margin:0;white-space:normal}}
+.quadro:fullscreen,.tela:fullscreen{width:100%;height:100%;aspect-ratio:auto}
 .cq{background:var(--bg);color:var(--ink);--ca:var(--ac)}.cq .rol{flex:1;overflow:auto;padding:10px 18px 90px}
 
 .cab{display:flex;align-items:center;gap:4px;margin:0 -8px 6px;font-size:14px;color:var(--cz)}.cab>span{flex:1;font-weight:600;color:var(--ink);line-height:1.25}.cab small{display:block;font-size:13px;font-weight:400;color:var(--cz)}
@@ -152,3 +151,8 @@ body.web[data-cartao=yt][data-vista=videos] nav{left:var(--lp)}body.web[data-car
 .pergunta .lado{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.pergunta figure{margin:0;text-align:center;font-weight:700}.pergunta figure video{width:100%;aspect-ratio:72/119;background:#000;border-radius:12px;display:block;margin-bottom:4px}
 
 #achar{margin:22px 0}#busca{display:block;width:100%;min-height:48px;padding:0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mut,#888);border-radius:12px;margin:6px 0 10px}#achar .passo,.pergunta .passo{width:100%;margin:6px 0}#achar .passo .nota,.pergunta .passo .nota{display:block}
+
+/* Nossos vídeos: a barra de cima é transparente, para não tampar a imagem. */
+:root [data-cartao=imersivo][data-vista=videos] nav{background:linear-gradient(#000c,#0007 70%,#0000);border:0}
+/* Aula do YouTube com o celular deitado: tocando, o player ocupa a tela toda; ao pausar, os nossos botões voltam ao lado dele, nunca por cima. */
+@media(max-height:480px) and (orientation:landscape){body.web.rodando[data-cartao=yt][data-vista=videos] nav{display:none}body.web .card.pronto.rodando:not(:has(.meio)){display:block}.web .card.pronto.rodando:not(:has(.meio))>:not(.quadro),.web .pronto.rodando:not(:has(.meio)) .comandos{display:none}}

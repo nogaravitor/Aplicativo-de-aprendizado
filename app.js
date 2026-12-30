@@ -359,7 +359,7 @@ function cartaoPronto(v) {
     const t = pl.getCurrentTime?.() || 0, a = antesT, m = estado.meio?.[v.id]; antesT = t; if (!m?.ini) guardarMeio({ ini: Date.now() });
     if (meio.grupo !== "com" || m?.r || a == null || a >= meio.em || t < meio.em || t - a > 4) return;
     const q = questoes.find((x) => x.id === meio.pergunta); if (!q) return; const fimMeio = (r) => { caixaMeio.remove(); guardarMeio({ r }); }, seguirV = () => { caixaMeio.remove(); querer = true; pl.playVideo(); };
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); p.pausar();
+    if (soQuadro()) sairCheia(); p.pausar();
     const caixaMeio = el("div", { class: "meio" }, el("button", { onclick: () => { fimMeio("pulou"); seguirV(); } }, "Pular"), cartaoQuestao(q, seguirV, { texto: "Sobre a parte que acabou", seguir: "Continuar o vídeo", marca: "meio", plano: planoDe.get(v.id), respondeu: () => { guardarMeio({ r: "respondeu" }); caixaMeio.firstChild.remove(); } }));
     n.querySelector(".palco").prepend(caixaMeio); caixaMeio.scrollIntoView({ block: "nearest" });
   };
@@ -373,13 +373,13 @@ function cartaoPronto(v) {
     const t = Date.now(); mudar((e) => { (e.cortes ??= {})[v.id] = c; (e.cem ??= {})[v.id] = t; }); volta.hidden = false; contar(); rotulo(); abrir.href = url(); avisar(i ? "Fim do trecho salvo." : "Início do trecho salvo.");
   };
   const volta = el("button", { hidden: !estado.cortes?.[v.id], onclick: () => { const t = Date.now(); mudar((e) => { delete e.cortes?.[v.id]; (e.cem ??= {})[v.id] = t; }); volta.hidden = true; contar(); rotulo(); abrir.href = url(); avisar("O trecho original voltou."); } }, "Voltar ao trecho original");
-  const n = el("article", { class: "card pronto " + area(v.t) }, quadro, el("div", { class: "palco" }, cabeca(v), ...titulo, info,
+  const n = el("article", { class: "card pronto " + area(v.t) }, quadro, el("div", { class: "palco" }, cabeca(v), ...titulo, info, podeCheia() && el("p", { class: "fraca" }, "Para o vídeo ocupar a tela inteira, vire o celular ou toque em Tela cheia. Para sair, use o Voltar do celular."),
     ...outrasPartes(v, (s, f) => { if (!pronto) return avisar("O vídeo ainda está carregando."); querer = true; if (atual && atual !== p) atual.parar(); atual = p; ex.classList.remove("chama"); resto = fimT() != null && s >= fimT(); rotulo(); tocar(s, f); }),
     el("details", { class: "partes" }, el("summary", {}, "Sobre a aula"), ...sobre, el("p", { class: "fraca" }, "Quer outro recorte? Marque enquanto o vídeo toca."), el("div", { class: "linha" }, el("button", { onclick: marca(0) }, "Começar aqui"), el("button", { onclick: marca(1) }, "Terminar aqui"), volta, abrir))), el("div", { class: "pe" }, som, ex, bNota(v), acao("assistir", "Próximo", () => proximoCartao(n))));
   // O player do YouTube só recebe o idioma da legenda ao abrir: a troca reabre no mesmo segundo.
   let legendaEm = null;
   const idi = estrangeira && seletorIdioma(v.idioma, () => { if (!pl) return; const t = pronto ? Math.floor(pl.getCurrentTime?.() || 0) : comeco; pl.destroy?.(); pl = null; pronto = false; comeco = t; n.entrar(); });
-  quadro.append(caixa, el("div", { class: "comandos" }, vel, idi, cont, botaoCheia(quadro, () => true)));
+  quadro.append(caixa, el("div", { class: "comandos" }, vel, idi, cont, botaoCheia(caixa, () => true)));
   contar(); acertarSom(); rotulo();
   n.entrar = async () => {
     if (vista !== "videos") return; querer = true; if (atual && atual !== p) atual.parar(); atual = p; vigiar(); idi && idi.acertar();
@@ -391,11 +391,11 @@ function cartaoPronto(v) {
       const alvo = el("div"); caixa.replaceChildren(alvo);
       legendaEm = emOriginal(); pl = new Y.Player(alvo, { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0, fs: 0, origin: location.origin, ...(estrangeira ? { hl: "pt", cc_load_policy: 1, cc_lang_pref: emOriginal() ? v.idioma : "pt" } : {}) }, events: {
         onReady: () => { pronto = true; if (querer) tocar(); },
-        onStateChange: (e) => { if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
+        onStateChange: (e) => { if (e.data !== 3) { n.classList.toggle("rodando", e.data === 1); if (n === cartaoNaTela) document.body.classList.toggle("rodando", e.data === 1); } if (e.data === 0 && document.fullscreenElement === caixa) sairCheia(); if (e.data === 1) pl.setPlaybackRate?.(M.P.velocidade); if (e.data === 0) { marcarVisto(v); if (meio) guardarMeio({ fim: Date.now() }); if (!resto && fimT() != null) { if (M.P.fimTrecho === "continuar") return seguir(true); cont.classList.add("chama"); } else ex.classList.add("chama"); } },
         onError: () => { caixa.replaceChildren(el("p", {}, "Este vídeo não tocou aqui."), el("button", { onclick: () => proximoCartao(n) }, "Ver o próximo")); } } });
     } catch { caixa.replaceChildren(el("p", {}, "Sem conexão com o YouTube. Os exercícios funcionam mesmo assim."), el("button", { onclick: () => praticar(v.t) }, "Fazer exercícios")); }
   };
-  n.sair = () => { querer = false; clearInterval(vigia); if (pronto) p.parar(); };
+  n.sair = () => { querer = false; n.classList.remove("rodando"); document.body.classList.remove("rodando"); clearInterval(vigia); if (pronto) p.parar(); };
   return n;
 }
 function cartaoTrecho(c) {
@@ -449,9 +449,10 @@ function mostrarControles() {
   if (!cartaoNaTela?.classList.contains("imersivo") || !M.P.sumirControles) return;
   tQuieto = setTimeout(() => { if (vista !== "videos" || !cartaoNaTela) return; if (atual?.tocando && !$(".mais", cartaoNaTela)) document.body.classList.add("quieto"); else mostrarControles(); }, M.P.sumirControles * 1000);
 }
-function chegou(n) { cartaoNaTela = n; document.body.dataset.cartao = n.classList.contains("imersivo") ? "imersivo" : n.querySelector(".tela") ? "yt" : "fixo"; if (!n.classList.contains("imersivo") || !document.body.classList.contains("quieto")) mostrarControles(); }
+function chegou(n) { cartaoNaTela = n; acertarGiro(); document.body.dataset.cartao = n.classList.contains("imersivo") ? "imersivo" : n.querySelector(".tela") ? "yt" : "fixo"; if (!n.classList.contains("imersivo") || !document.body.classList.contains("quieto")) mostrarControles(); }
 $("#feed").addEventListener("click", (e) => {
   if (!cartaoNaTela?.contains(e.target)) return;
+  if (!e.composedPath().some((x) => x.matches?.("button,a,input,select,textarea,summary,label"))) entrarCheia();
   if (e.target.matches(".imersivo video") && !document.body.classList.contains("quieto") && atual?.tocando) { clearTimeout(tQuieto); document.body.classList.add("quieto"); } else mostrarControles();
 });
 for (const e of ["input", "focusin"]) document.addEventListener(e, (x) => { if (vista === "videos" && x.target.matches?.("button,input,select,textarea,a")) mostrarControles(); });
@@ -476,17 +477,28 @@ function cartaoDe(x) {
     } }, nome)));
   (n.classList.contains("vert") ? n : $(".palco", n)).prepend(troca); n.classList.add("dupla"); return n;
 }
-// Tela cheia do quadro inteiro (vídeo e barra), para o botão de sair estar sempre à vista. Em vídeo deitado, pede ao celular para girar.
-const podeCheia = () => document.fullscreenEnabled;
+// Tela cheia em dois níveis. Em pé, a página inteira (some a barra do navegador) e o feed continua rolando. Deitado, só o quadro do vídeo, e o celular gira.
+// No YouTube só o player vai para a tela cheia: nada nosso pode ficar sobre ele, e os controles são os dele, que aparecem ao toque.
+const podeCheia = () => document.fullscreenEnabled, RAIZ = document.documentElement, soQuadro = () => document.fullscreenElement && document.fullscreenElement !== RAIZ;
+let cheiaSozinha = true, saindo = false; // quem sai da tela cheia pelo celular não é levado de volta até tocar no botão
+const sairCheia = () => { saindo = true; return document.exitFullscreen().catch(() => {}).finally(() => { saindo = false; }); };
 async function telaCheia(alvo, deitado) {
-  if (document.fullscreenElement) return document.exitFullscreen();
+  if (soQuadro()) return sairCheia();
+  if (!deitado && !alvo.classList.contains("tela")) { if (document.fullscreenElement) { cheiaSozinha = false; return sairCheia(); } alvo = RAIZ; cheiaSozinha = true; }
   try { await alvo.requestFullscreen({ navigationUI: "hide" }); } catch { return avisar("Este navegador não abriu a tela cheia."); }
   if (deitado) try { await screen.orientation.lock("landscape"); } catch {}
 }
-let ultimaCheia = null;
+// Ao tocar num vídeo ou escolher um, a página vai para a tela cheia (ajuste cheiaAuto). Só no celular, e só com um toque da pessoa.
+function entrarCheia() { if (M.P.cheiaAuto && cheiaSozinha && podeCheia() && !document.fullscreenElement && matchMedia("(pointer:coarse)").matches && navigator.userActivation?.isActive) RAIZ.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
+// Vídeo em pé não gira na tela cheia, para a imagem não encolher; nos outros o celular gira à vontade.
+const acertarGiro = () => { if (document.fullscreenElement === RAIZ) try { if (vista === "videos" && cartaoNaTela?.classList.contains("vert")) screen.orientation.lock("portrait").catch(() => {}); else screen.orientation.unlock(); } catch {} };
+let eraRaiz = false;
 addEventListener("fullscreenchange", () => {
-  const f = document.fullscreenElement;
-  if (f) ultimaCheia = f.closest(".card"); else { try { screen.orientation.unlock(); } catch {} const c = ultimaCheia; ultimaCheia = null; if (c) requestAnimationFrame(() => c.scrollIntoView()); }
+  const f = document.fullscreenElement, c = cartaoNaTela;
+  if (!f) try { screen.orientation.unlock(); } catch {}
+  acertarGiro();
+  if (!f && eraRaiz && !saindo) cheiaSozinha = false; eraRaiz = f === RAIZ;
+  if (!soQuadro() && c && vista === "videos") requestAnimationFrame(() => c.scrollIntoView());
   for (const b of document.querySelectorAll(".bcheia")) trocar(b, f ? "sair" : "cheia", f ? "Sair" : "Tela cheia");
 });
 const botaoCheia = (alvo, deitado) => podeCheia() && acao("cheia", "Tela cheia", () => telaCheia(alvo, deitado()), { class: "bcheia" });
@@ -793,7 +805,7 @@ function novoCartao() {
   naTela.push(raiz(x)); return cartaoDe(versaoInicial(x));
 }
 // O rascunho pertence ao cartão que está na tela: saiu, fecha. Em tela cheia a página gira por baixo e isso não conta.
-const olho = new IntersectionObserver((es) => { if (document.fullscreenElement) return; for (const e of es) {
+const olho = new IntersectionObserver((es) => { if (soQuadro()) return; for (const e of es) {
   if (e.isIntersecting && e.intersectionRatio > .6) { chegou(e.target); e.target.entrar?.(); if (!e.target.nextElementSibling?.nextElementSibling) encher(2); }
   else { if (e.target.classList.contains("folha")) Rascunho.fechar(); e.target.sair?.(); }
 } }, { root: $("#feed"), threshold: [0, .61] });
@@ -964,6 +976,7 @@ let vista = "";
 function mostrar(v) {
   if (v === vista) return; vista = v; document.body.dataset.vista = v; document.body.classList.remove("quieto"); navegando = true; Rascunho.fechar(); navegando = false; $("#aviso").classList.remove("v");
   if (v !== "videos" && atual?.tocando) atual.pausar();
+  if (v === "videos") entrarCheia(); else if (document.fullscreenElement) sairCheia();
   for (const x of VISTAS) { $("#" + x).hidden = x !== v; const a = $(`nav a[href="#${x}"]`); x === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
   if (v === "exercicios" && !$("#ex .q")) exInicio(); if (v === "videos") vis0()?.entrar?.(); if (v === "assuntos") desenharAssuntos(); if (v === "ajustes") desenharAjustes();
 }

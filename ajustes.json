@@ -634,6 +634,13 @@
     "nota": "Muda sozinho quando você liga ou desliga o som em um vídeo."
    },
    {
+    "id": "cheiaAuto",
+    "nome": "Tela cheia ao tocar no vídeo",
+    "tipo": "liga",
+    "padrao": true,
+    "nota": "Some a barra do navegador. Para sair, use o Voltar do celular ou o botão Sair."
+   },
+   {
     "id": "sumirControles",
     "nome": "Botões somem do vídeo depois de (0 deixa sempre)",
     "tipo": "numero",
