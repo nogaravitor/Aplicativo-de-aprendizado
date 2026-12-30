@@ -333,6 +333,17 @@
     "un": "%"
    },
    {
+    "id": "parcelaPeso",
+    "nome": "Parte das questões novas para o que mais cai e tem menos questões",
+    "tipo": "numero",
+    "padrao": 50,
+    "min": 0,
+    "max": 100,
+    "passo": 10,
+    "un": "%",
+    "nota": "O restante segue os planos de estudo."
+   },
+   {
     "id": "mistoLargura",
     "nome": "Tamanho do original nos vídeos mistos",
     "tipo": "numero",
@@ -412,6 +423,10 @@
      [
       "petrobras",
       "Petrobras: Eletrônica e Mecânica"
+     ],
+     [
+      "embraer-geral",
+      "Preparação geral: lógica e inglês"
      ],
      [
       "controle-univesp",
