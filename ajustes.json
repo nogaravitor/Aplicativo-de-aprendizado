@@ -539,6 +539,31 @@
   ]
  },
  {
+  "grupo": "Achar um vídeo",
+  "itens": [
+   {
+    "id": "buscaMaximo",
+    "nome": "Resultados por busca",
+    "tipo": "numero",
+    "padrao": 15,
+    "min": 5,
+    "max": 50,
+    "passo": 5,
+    "un": ""
+   },
+   {
+    "id": "buscaNovos",
+    "nome": "Vídeos na lista “Chegaram por último”",
+    "tipo": "numero",
+    "padrao": 8,
+    "min": 4,
+    "max": 30,
+    "passo": 2,
+    "un": ""
+   }
+  ]
+ },
+ {
   "grupo": "Pergunta no meio do vídeo",
   "itens": [
    {

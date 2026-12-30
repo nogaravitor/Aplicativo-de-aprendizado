@@ -150,3 +150,5 @@ body.web[data-cartao=yt][data-vista=videos] nav{left:var(--lp)}body.web[data-car
 .aj input[type=date]{display:block;width:100%;min-height:48px;margin:6px 0;padding:0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mut,#888);border-radius:12px}
 
 .pergunta .lado{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.pergunta figure{margin:0;text-align:center;font-weight:700}.pergunta figure video{width:100%;aspect-ratio:72/119;background:#000;border-radius:12px;display:block;margin-bottom:4px}
+
+#achar{margin:22px 0}#busca{display:block;width:100%;min-height:48px;padding:0 14px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mut,#888);border-radius:12px;margin:6px 0 10px}#achar .passo,.pergunta .passo{width:100%;margin:6px 0}#achar .passo .nota,.pergunta .passo .nota{display:block}

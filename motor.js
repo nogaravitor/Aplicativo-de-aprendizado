@@ -98,7 +98,7 @@
   const semResposta = (e, l, agora) => l.filter((p) => { const r = e.resp?.[p.id]; return !p.fechada && (!r || (r.r == null && r.ate <= agora)); }).sort((a, b) => (a.ordem ?? 9) - (b.ordem ?? 9) || (a.criada || 0) - (b.criada || 0));
   function responderPergunta(e, p, o, texto, agora) { (e.resp ??= {})[p.id] = { r: String(texto).trim().slice(0, 1000), o, em: agora }; }
   function adiarPergunta(e, p, agora) { (e.resp ??= {})[p.id] = { ate: agora + P.perguntaAdiar * 36e5, em: agora }; }
-  const perguntaOk = (p) => !!(p && /^p-[\w-]{1,60}$/.test(p.id) && txt(p.texto, 200) && txt(p.de, 40) && (p.porque === undefined || txt(p.porque, 400)) && Array.isArray(p.opcoes) && p.opcoes.length <= 4 && p.opcoes.every((o) => txt(o.r, 60) && (o.c === undefined || txt(o.c, 200)) && (o.video === undefined || /^clipes\/[\w-]+\.mp4$/.test(o.video)) && !/^outr[oa]$/i.test(o.r)));
+  const perguntaOk = (p) => !!(p && /^p-[\w-]{1,60}$/.test(p.id) && txt(p.texto, 200) && txt(p.de, 40) && (p.porque === undefined || txt(p.porque, 400)) && (p.videos === undefined || (Array.isArray(p.videos) && p.videos.length <= 3 && p.videos.every((v) => /^[\w-]{1,60}$/.test(v)))) && Array.isArray(p.opcoes) && p.opcoes.length <= 4 && p.opcoes.every((o) => txt(o.r, 60) && (o.c === undefined || txt(o.c, 200)) && (o.video === undefined || /^clipes\/[\w-]+\.mp4$/.test(o.video)) && !/^outr[oa]$/i.test(o.r)));
   function agrado(e, x) {
     if (recusado(e, x.id)) return 0;
     const l = Object.values(e.av || {}); if (!l.length) return 1;

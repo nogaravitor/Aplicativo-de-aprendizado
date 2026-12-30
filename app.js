@@ -677,7 +677,7 @@ function cartaoPergunta(p, seguir) {
   if (vs.length) { const o = new IntersectionObserver((l) => { for (const x of l) if (!x.isIntersecting) x.target.querySelector("video").pause(); }); for (const f of vs) o.observe(f); } // saiu da tela, para
   if (vs.length) ops.unshift(el("div", { class: "lado" }, ...vs));
   if (p.opcoes.length) ops.push(el("button", { class: "op", "aria-expanded": "false", onclick: (ev) => { livre.hidden = false; ev.currentTarget.setAttribute("aria-expanded", "true"); area.focus(); } }, el("span", {}, el("strong", {}, "Outro"), el("small", {}, "Escrever a minha resposta."))));
-  cx.append(...[el("p", { class: "de" }, `Pergunta de ${p.de}`), el("h2", {}, p.texto), p.porque && el("p", { class: "fraca" }, p.porque), dada && el("p", { class: "nota" }, `Sua resposta: ${dada}`), ...ops, livre,
+  cx.append(...[el("p", { class: "de" }, `Pergunta de ${p.de}`), el("h2", {}, p.texto), p.porque && el("p", { class: "fraca" }, p.porque), ...(p.videos || []).map(aulaPorId).filter(Boolean).map(botaoVideo), dada && el("p", { class: "nota" }, `Sua resposta: ${dada}`), ...ops, livre,
     el("div", { class: "linha" }, el("button", { onclick: () => { const x = agora(); if (!dada) mudar((e) => M.adiarPergunta(e, p, x)); selo(); pronto(dada ? "Resposta mantida." : `Volta em ${M.P.perguntaAdiar} ${M.P.perguntaAdiar === 1 ? "hora" : "horas"}.`); } }, dada ? "Manter" : "Responder depois"))].filter(Boolean));
   return cx;
 }
@@ -685,6 +685,25 @@ function desenharPerguntas() {
   const l = abertas(), dadas = perguntas.filter((p) => estado.resp?.[p.id]?.r != null).sort((a, b) => estado.resp[b.id].em - estado.resp[a.id].em).slice(0, 30);
   $("#perguntas").replaceChildren(...[l.length && el("h2", {}, l.length === 1 ? "1 pergunta para você" : `${l.length} perguntas para você`), l.length && cartaoPergunta(l[0]),
     dadas.length && el("details", { class: "partes" }, el("summary", {}, `Suas respostas (${dadas.length})`), ...dadas.map((p) => el("div", { class: "item" }, el("b", {}, p.texto), el("div", {}, estado.resp[p.id].r), p.feito && el("div", { class: "nota" }, p.feito), el("button", { onclick: (ev) => ev.currentTarget.closest(".item").replaceWith(cartaoPergunta(p)) }, "Mudar"))))].filter(Boolean));
+}
+
+// ---------- Achar um vídeo ----------
+// Todo vídeo citado em pergunta, aviso ou plano abre por aqui: o botão leva ao cartão, a busca acha pelo nome, pelo assunto ou pelo canal.
+const botaoVideo = (x) => el("button", { class: "passo", onclick: () => abrirVideo(x) }, ic("assistir"), el("span", {}, x.titulo, el("span", { class: "nota" }, [as(x.t)?.nome, x.canal || (x.formato === "vertical" ? (x.id.startsWith("m-") ? "Vídeo misto" : "Feito por nós") : "")].filter(Boolean).join(" · "))), estado.v_[x.id] && el("span", { class: "nota" }, "visto"));
+const liso = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function achar(texto) {
+  const l = liso(texto).split(/\s+/).filter((w) => w.length > 1 && !["de", "da", "do", "dos", "das", "video", "aula", "em", "um", "uma", "para"].includes(w)); if (!l.length) return [];
+  return todosVideos().filter((x) => x.titulo && !M.recusado(estado, x.id) && (!x.url || x.ok !== false)).map((x) => { const a = liso(x.titulo), b = liso([x.resumo, x.canal, x.autor, as(x.t)?.nome, x.formato === "vertical" && "feito por nos misto animacao"].join(" ")); return [l.every((w) => a.includes(w) || b.includes(w)) ? l.filter((w) => a.includes(w)).length + (x.formato === "vertical" ? .5 : 0) + .1 : 0, x]; }).filter((x) => x[0]).sort((x, y) => y[0] - x[0]).map((x) => x[1]);
+}
+function desenharAchar() {
+  const cx = $("#achar"); if (cx.firstChild) return;
+  const nossos = trechos.filter((x) => x.formato === "vertical").reverse(), novos = videos.filter((x) => x.ok !== false).slice(-M.P.buscaNovos).reverse(), saida = el("div", { "aria-live": "polite" });
+  const lista = (nome, l, aberta) => l.length > 0 && el("details", { class: "partes", open: aberta }, el("summary", {}, `${nome} (${l.length})`), ...l.map(botaoVideo));
+  const campo = el("input", { type: "search", id: "busca", placeholder: "Ex.: lousa, Bernoulli, inflação", autocomplete: "off", oninput: () => {
+    const l = achar(campo.value), n = M.P.buscaMaximo;
+    saida.replaceChildren(...(campo.value.trim().length < 2 ? [] : l.length ? [...l.slice(0, n).map(botaoVideo), l.length > n && el("p", { class: "nota" }, `Mais ${l.length - n}. Escreva outra palavra para reduzir.`)] : [el("p", { class: "nota" }, "Nenhum vídeo com essas palavras.")]).filter(Boolean));
+  } });
+  cx.append(...[el("h2", {}, el("label", { for: "busca" }, "Achar um vídeo")), campo, saida, lista("Feitos por nós", nossos), lista("Chegaram por último", novos)].filter(Boolean));
 }
 
 // ---------- Planos de estudo ----------
@@ -780,12 +799,13 @@ const olho = new IntersectionObserver((es) => { if (document.fullscreenElement) 
 } }, { root: $("#feed"), threshold: [0, .61] });
 function por(n) { if (n) { $("#feed").append(n); olho.observe(n); } }
 function encher(k) { for (let i = 0; i < k; i++) por(novoCartao()); }
-function abrirVideo(c) { const f = $("#feed"), n = cartaoDe(c); f.append(n); olho.observe(n); ir("videos"); n.scrollIntoView(); encher(2); }
+let pedido = false; // a pessoa abriu um vídeo: a chegada do progresso não refaz mais o feed
+function abrirVideo(c) { pedido = true; const f = $("#feed"), n = cartaoDe(c); f.append(n); olho.observe(n); ir("videos"); n.scrollIntoView(); encher(2); }
 
 // ---------- Assuntos ----------
 function desenharAssuntos(guardarPerguntas = false) {
   if (!guardarPerguntas) desenharPerguntas();
-  desenharPlanos();
+  desenharAchar(); desenharPlanos();
   const agora = Date.now(), cx = $("#as"), av = el("div", { class: "exp" }), antes = new Set([...cx.querySelectorAll("details[open]")].map((d) => d.dataset.g));
   const linha = (a) => {
     if (!questoes.some((q) => q.t === a.id)) return el("div", { class: "tp" }, el("span", {}, a.nome, el("span", { class: "nota" }, "Só vídeos")));
@@ -947,11 +967,11 @@ function mostrar(v) {
   for (const x of VISTAS) { $("#" + x).hidden = x !== v; const a = $(`nav a[href="#${x}"]`); x === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
   if (v === "exercicios" && !$("#ex .q")) exInicio(); if (v === "videos") vis0()?.entrar?.(); if (v === "assuntos") desenharAssuntos(); if (v === "ajustes") desenharAjustes();
 }
-const daHash = () => VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "videos";
+const daHash = () => location.hash === "#achar" ? "assuntos" : VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "videos";
 function ir(v) { mostrar(v); if (location.hash !== "#" + v) history.state?.camada ? history.replaceState(null, "", "#" + v) : location.hash = v; }
 function redesenhar() {
   selo(); if (vista === "assuntos") desenharAssuntos(); if (vista === "ajustes") desenharAjustes(); if (vista === "exercicios" && !$("#ex .q")) exInicio();
-  if (!mexeu && $("#feed").scrollTop < 5 && !$("#feed .res") && vista === "videos") { atual?.parar(); $("#feed").replaceChildren(); naTela.length = 0; nCartao = 0; encher(4); }
+  if (!mexeu && !pedido && $("#feed").scrollTop < 5 && !$("#feed .res") && vista === "videos") { atual?.parar(); $("#feed").replaceChildren(); naTela.length = 0; nCartao = 0; encher(4); }
 }
 // Endereço #v=aula&t=segundo abre direto naquela aula.
 function porLink() {
@@ -961,7 +981,8 @@ function porLink() {
   if (!v) { mostrar("videos"); return avisar("Não encontrei esta aula. Ela pode ter saído do ar."); }
   abrirVideo({ ...v, ...(s >= 0 ? { pular: s } : {}) });
 }
-addEventListener("hashchange", () => { if (/^#v=/.test(location.hash)) porLink(); else mostrar(daHash()); });
+addEventListener("hashchange", () => { if (/^#v=/.test(location.hash)) porLink(); else { mostrar(daHash()); irAchar(); } });
+const irAchar = () => { if (location.hash === "#achar") $("#achar").scrollIntoView(); };
 $("nav").addEventListener("click", (e) => { const a = e.target.closest("a"); if (a) { e.preventDefault(); ir(a.getAttribute("href").slice(1)); } });
 $("#fped").addEventListener("submit", pedir);
 $("#feed").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && e.target === $("#feed")) { e.preventDefault(); $("#feed").scrollBy({ top: d * $("#feed").clientHeight, behavior: "smooth" }); } });
@@ -979,7 +1000,7 @@ async function iniciar(antes) {
   if (WEB) { document.body.classList.add("web"); try { const s = localStorage.getItem("aprender"); if (s) estado = normal(JSON.parse(s)); } catch {} $('nav a[href="#pedir"]').hidden = true; $("#fped").hidden = true; $("#pweb").hidden = false; tts = vozDoAparelho();
     addEventListener("storage", (e) => { if (e.key === "aprender" && juntarSalvo(e.newValue)) { selo(); atualizarTela(); } });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); }
-  const veio = /^#v=/.test(location.hash); encher(4); mostrar(daHash()); desenharEquipe([]); if (veio) porLink(); ligarBanco(); ligarNuvem();
+  const veio = /^#v=/.test(location.hash); encher(4); mostrar(daHash()); desenharEquipe([]); if (veio) porLink(); irAchar(); ligarBanco(); ligarNuvem();
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pt: $("#pt").value, pa: $("#pa").value }));
