@@ -672,6 +672,10 @@ function cartaoPergunta(p, seguir) {
   const enviar = el("button", { class: "cheio", disabled: true, onclick: () => dar(-1, area.value.trim()) }, "Enviar"), livre = el("div", { class: "livre", hidden: p.opcoes.length > 0 }, area, enviar);
   area.addEventListener("input", () => { enviar.disabled = !area.value.trim(); });
   const dada = estado.resp?.[p.id]?.r, ops = p.opcoes.map((x, i) => el("button", { class: "op", onclick: () => dar(i, x.r) }, el("span", {}, el("strong", {}, x.r), p.recomendada === i && el("small", {}, " Sugestão"), x.c && el("small", {}, x.c))));
+  // Opção com vídeo: os trechos ficam lado a lado, para comparar. Tocar um pausa os outros.
+  const vs = p.opcoes.filter((x) => x.video).map((x) => el("figure", {}, el("video", { src: x.video, controls: true, playsinline: true, preload: "metadata", "aria-label": `Vídeo ${x.r}`, onplay: (ev) => { if (atual?.tocando) atual.pausar(); for (const o of cx.querySelectorAll("video")) if (o !== ev.currentTarget) o.pause(); } }), el("figcaption", {}, x.r)));
+  if (vs.length) { const o = new IntersectionObserver((l) => { for (const x of l) if (!x.isIntersecting) x.target.querySelector("video").pause(); }); for (const f of vs) o.observe(f); } // saiu da tela, para
+  if (vs.length) ops.unshift(el("div", { class: "lado" }, ...vs));
   if (p.opcoes.length) ops.push(el("button", { class: "op", "aria-expanded": "false", onclick: (ev) => { livre.hidden = false; ev.currentTarget.setAttribute("aria-expanded", "true"); area.focus(); } }, el("span", {}, el("strong", {}, "Outro"), el("small", {}, "Escrever a minha resposta."))));
   cx.append(...[el("p", { class: "de" }, `Pergunta de ${p.de}`), el("h2", {}, p.texto), p.porque && el("p", { class: "fraca" }, p.porque), dada && el("p", { class: "nota" }, `Sua resposta: ${dada}`), ...ops, livre,
     el("div", { class: "linha" }, el("button", { onclick: () => { const x = agora(); if (!dada) mudar((e) => M.adiarPergunta(e, p, x)); selo(); pronto(dada ? "Resposta mantida." : `Volta em ${M.P.perguntaAdiar} ${M.P.perguntaAdiar === 1 ? "hora" : "horas"}.`); } }, dada ? "Manter" : "Responder depois"))].filter(Boolean));
