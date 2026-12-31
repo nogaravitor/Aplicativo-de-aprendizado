@@ -338,7 +338,7 @@ function cartaoPronto(v) {
   const sobre = [!WEB && info, v.resumo && el("p", { class: "fraca" }, v.resumo), v.novo ? el("p", { class: "fraca" }, "Encontrada agora pelo Claude. O Professor ainda não conferiu.") : v.conferida ? el("p", { class: "fraca" }, "Assunto conferido ", v.modo === "descricao" ? "na descrição do canal no YouTube" : ["em ", link("página do autor ou da instituição", v.base)], ".") : el("p", { class: "fraca" }, "Conteúdo ainda não conferido: escolhida pelo título.")];
   if (!WEB) {
     contar();
-    return el("article", { class: "card pronto " + area(v.t) }, cabeca(v), el("div", { class: "palco" }, ...titulo, el("p", { class: "fraca" }, "Toca na versão web."), ...outrasPartes(v), el("details", { class: "partes" }, el("summary", {}, "Sobre a aula"), ...sobre, el("div", { class: "linha" }, er))), el("div", { class: "pe" }, abrir, ex, bNota(v)));
+    return el("article", { class: "card pronto " + area(v.t) }, el("div", { class: "palco" }, cabeca(v), ...titulo, el("p", { class: "fraca" }, "Toca na versão web."), ...outrasPartes(v), el("details", { class: "partes" }, el("summary", {}, "Sobre a aula"), ...sobre, el("div", { class: "linha" }, er))), el("div", { class: "pe" }, abrir, ex, bNota(v)));
   }
   const caixa = el("div", { class: "tela" }), quadro = el("div", { class: "quadro yt" }); let pl = null, pronto = false, querer = false;
   const p = { get tocando() { return pronto && pl.getPlayerState?.() === 1; }, parar() { querer = false; if (pronto) pl.pauseVideo(); }, pausar() { p.parar(); } };
@@ -436,7 +436,7 @@ function cartaoTrecho(c) {
 const proximoCartao = (n) => { if (!n.nextElementSibling) encher(1); n.nextElementSibling?.scrollIntoView({ behavior: "smooth" }); };
 // soWeb: a versão do Claude tem limite de tamanho; quando enche, os vídeos nossos mais antigos ficam só na versão web (claude.py) e o cartão leva até lá.
 const soNaWeb = (x) => !WEB && !!x.soWeb, linkClipe = (c) => `${config.versaoWeb}#` + new URLSearchParams({ v: c.id });
-const cartaoSoWeb = (c) => el("article", { class: "card pronto " + area(c.t) }, cabeca(c), el("div", { class: "palco" }, el("h2", {}, c.titulo), c.resumo && el("p", {}, c.resumo), el("p", { class: "fraca" }, "Este vídeo saiu daqui para dar lugar a novos. Ele continua inteiro na versão web.")),
+const cartaoSoWeb = (c) => el("article", { class: "card pronto " + area(c.t) }, el("div", { class: "palco" }, cabeca(c), el("h2", {}, c.titulo), c.resumo && el("p", {}, c.resumo), el("p", { class: "fraca" }, "Este vídeo saiu daqui para dar lugar a novos. Ele continua inteiro na versão web.")),
   el("div", { class: "pe" }, el("a", { class: "bt", href: linkClipe(c), target: "_blank", rel: "noopener", onclick: () => marcarVisto(c) }, ic("assistir"), el("span", {}, "Assistir")), acao("exercicio", "Exercício", () => praticar(c.t, raiz(c))), bNota(c)));
 const cartaoSimples = (x) => soNaWeb(x) ? cartaoSoWeb(x) : x.quadros ? cartaoCena(x) : x.arquivo ? cartaoTrecho(x) : cartaoPronto(x);
 // ---------- Som e controles ----------
