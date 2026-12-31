@@ -51,7 +51,7 @@
 {"id":"mod.direito.penal","nome":"Direito penal","sub":"Direito","pre":["mod.direito.const"]},
 {"id":"mod.medicina.fisio","nome":"Fisiologia","sub":"Medicina","pre":[]},
 {"id":"mod.medicina.microbio","nome":"Microbiologia","sub":"Medicina","pre":[]},
-{"id":"ger.linguas.portugues","nome":"Língua portuguesa","sub":"Línguas","pre":[],"concurso":true,"prova":10},
+{"id":"ger.linguas.portugues","nome":"Língua portuguesa","sub":"Línguas","pre":[],"concurso":true,"prova":19},
 {"id":"ger.linguas.ingles","nome":"Inglês para engenharia","sub":"Línguas","pre":[],"concurso":true,"prova":9.3},
 {"id":"ger.historia.egito","nome":"Egito antigo","sub":"História","pre":[]},
 {"id":"ger.historia.brasil","nome":"História do Brasil","sub":"História","pre":[]},
