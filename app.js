@@ -268,7 +268,7 @@ function cartaoCena(c) {
 function detalhes(n, c, ir) {
   $(".mais", n)?.remove();
   const d = el("div", { class: "mais" }, el("h3", { style: "margin-top:0" }, c.titulo), ir && c.capitulos?.length && el("div", { class: "caps" }, c.capitulos.map(([s, nome]) => el("button", { onclick: () => { d.remove(); ir(s); } }, el("b", {}, mmss(s)), " " + nome))), c.novo && el("p", {}, "Criado agora pelo Claude com fontes da web. O Professor ainda não revisou."), c.fontes && fontes(c.fontes),
-    c.arquivo ? el("p", { class: "nota" }, `Autoria: ${c.autor}. Licença: ${c.licenca}.${c.corte ? ` Corte: ${c.corte}.` : ""}${c.legendas?.length && !c.de ? " Legendas escritas pelo Editor de vídeo." : ""}`) : el("p", { class: "nota" }, "Vídeo criado para o aplicativo: texto e contas do Editor de vídeo, narração por voz sintética."),
+    c.arquivo ? el("p", { class: "nota" }, `Autoria: ${c.autor}. Licença: ${c.licenca}.${c.corte ? ` Corte: ${c.corte}.` : ""}${c.legendas?.length && !c.de ? " Legendas escritas pelo Editor de vídeo." : ""}`, c.outroWeb && " A gravação no idioma original está na ", c.outroWeb && link("versão web", linkClipe(c)), c.outroWeb && ".") : el("p", { class: "nota" }, "Vídeo criado para o aplicativo: texto e contas do Editor de vídeo, narração por voz sintética."),
     el("div", { class: "linha" }, !WEB && el("button", { onclick: () => relatar(c) }, "Relatar erro"), el("button", { onclick: () => d.remove() }, "Fechar")));
   n.append(d);
 }
@@ -434,7 +434,11 @@ function cartaoTrecho(c) {
   return n;
 }
 const proximoCartao = (n) => { if (!n.nextElementSibling) encher(1); n.nextElementSibling?.scrollIntoView({ behavior: "smooth" }); };
-const cartaoSimples = (x) => x.quadros ? cartaoCena(x) : x.arquivo ? cartaoTrecho(x) : cartaoPronto(x);
+// soWeb: a versão do Claude tem limite de tamanho; quando enche, os vídeos nossos mais antigos ficam só na versão web (claude.py) e o cartão leva até lá.
+const soNaWeb = (x) => !WEB && !!x.soWeb, linkClipe = (c) => `${config.versaoWeb}#` + new URLSearchParams({ v: c.id });
+const cartaoSoWeb = (c) => el("article", { class: "card pronto " + area(c.t) }, cabeca(c), el("div", { class: "palco" }, el("h2", {}, c.titulo), c.resumo && el("p", {}, c.resumo), el("p", { class: "fraca" }, "Este vídeo saiu daqui para dar lugar a novos. Ele continua inteiro na versão web.")),
+  el("div", { class: "pe" }, el("a", { class: "bt", href: linkClipe(c), target: "_blank", rel: "noopener", onclick: () => marcarVisto(c) }, ic("assistir"), el("span", {}, "Assistir")), acao("exercicio", "Exercício", () => praticar(c.t, raiz(c))), bNota(c)));
+const cartaoSimples = (x) => soNaWeb(x) ? cartaoSoWeb(x) : x.quadros ? cartaoCena(x) : x.arquivo ? cartaoTrecho(x) : cartaoPronto(x);
 // ---------- Som e controles ----------
 // O som ligado vale para os próximos vídeos e para a próxima visita. O navegador só deixa tocar com som depois do primeiro toque na página.
 let mexeu = false, esperaToqueSom = false;
@@ -786,7 +790,7 @@ function desenharPlanos() {
 // ---------- Feed ----------
 const naTela = []; let nCartao = 0, vistosT = "";
 const serve = (x) => !M.recusado(estado, x.id) && (!x.url || (x.ok && (M.P.pesoLonga > 0 || !longa(x))));
-const noFeed = (x) => serve(x) && (WEB || !x.url || M.P.youtubeNoClaude);
+const noFeed = (x) => serve(x) && (WEB || !(x.url || x.soWeb) || M.P.youtubeNoClaude);
 // Vídeo de verdade antes de slide: trecho aberto, depois YouTube com trecho marcado, aula inteira e por fim o slide narrado.
 const gosto = (x) => (x.arquivo ? M.P.pesoTrecho : x.url ? (x.conferida ? 1.5 : 0.7) * (longa(x) ? M.P.pesoLonga / 100 : 1) * (WEB ? (x.inicio != null || estado.cortes?.[x.id] ? M.P.pesoTrecho : M.P.pesoYoutube) : M.P.pesoYoutube / 6) : M.P.pesoSlide);
 function escolherVideo() {
@@ -1041,6 +1045,7 @@ async function iniciar(antes) {
   const ler = (f) => fetch(f + ".json" + (window.APRENDER_VERSAO ? "?v=" + window.APRENDER_VERSAO : "")).then((r) => { if (!r.ok) throw Error(f); return r.json(); });
   try { [assuntos, cenas, questoes, videos, trechos, grupos, config, planos, meios] = await Promise.all(["assuntos", "cenas", "questoes", "videos", "trechos", "ajustes", "config", "planos", "meio"].map(ler)); }
   catch { $("#feed").append(el("p", { style: "color:#fff;padding:24px" }, "Não consegui carregar o conteúdo. Feche e abra o aplicativo.")); return; }
+  if (!WEB) for (const x of trechos) if (x.outro?.soWeb) { x.outroWeb = true; delete x.outro; }
   ids = new Set(assuntos.map((a) => a.id)); fixos = new Set(videos.map((v) => v.id)); doArquivo = new Set([...cenas, ...questoes, ...videos].map((x) => x.id));
   try { escolhas = JSON.parse(localStorage.getItem("aprender-ajustes") || "{}") || {}; } catch {}
   versao = await ler("versao").catch(() => null); M.ajustar(grupos, escolhas); vestir();
