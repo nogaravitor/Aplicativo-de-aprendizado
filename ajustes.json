@@ -346,6 +346,31 @@
     "nota": "O restante segue os planos de estudo."
    },
    {
+    "id": "quadroMisto",
+    "nome": "Formato das aulas com o original e animação nossa",
+    "tipo": "escolha",
+    "padrao": "alternar",
+    "opcoes": [
+     [
+      "alternar",
+      "Alternar os três"
+     ],
+     [
+      "dividido",
+      "Original em cima, animação embaixo"
+     ],
+     [
+      "cheio",
+      "Animação em tela toda"
+     ],
+     [
+      "canto",
+      "Original pequeno no canto"
+     ]
+    ],
+    "nota": "Vale para os próximos vídeos. Alternando, o formato muda dentro da mesma aula, quando muda o assunto."
+   },
+   {
     "id": "mistoLargura",
     "nome": "Tamanho do original nos vídeos mistos",
     "tipo": "numero",
