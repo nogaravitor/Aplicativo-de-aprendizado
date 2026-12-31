@@ -306,13 +306,14 @@
    },
    {
     "id": "gerarVideos",
-    "nome": "Máximo de vídeos por vez",
+    "nome": "Teto de vídeos por vez",
     "tipo": "numero",
-    "padrao": 8,
+    "padrao": 14,
     "min": 0,
     "max": 30,
     "passo": 1,
-    "un": ""
+    "un": "",
+    "nota": "A quantidade muda sozinha, conforme o que falta nos planos. Isto é só o limite."
    },
    {
     "id": "alternativaSegundos",
@@ -333,17 +334,6 @@
     "max": 100,
     "passo": 5,
     "un": "%"
-   },
-   {
-    "id": "parcelaPeso",
-    "nome": "Parte das questões novas para o que mais cai e tem menos questões",
-    "tipo": "numero",
-    "padrao": 50,
-    "min": 0,
-    "max": 100,
-    "passo": 10,
-    "un": "%",
-    "nota": "O restante segue os planos de estudo."
    },
    {
     "id": "quadroMisto",
@@ -394,13 +384,14 @@
    },
    {
     "id": "gerarQuestoes",
-    "nome": "Máximo de questões por vez",
+    "nome": "Teto de questões por vez",
     "tipo": "numero",
-    "padrao": 24,
+    "padrao": 40,
     "min": 0,
     "max": 60,
     "passo": 1,
-    "un": ""
+    "un": "",
+    "nota": "A quantidade muda sozinha, conforme o que falta nos planos. Isto é só o limite."
    }
   ]
  },

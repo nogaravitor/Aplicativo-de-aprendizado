@@ -270,10 +270,17 @@ function detalhes(n, c, ir) {
   const d = el("div", { class: "mais" }, el("h3", { style: "margin-top:0" }, c.titulo), ir && c.capitulos?.length && el("div", { class: "caps" }, c.capitulos.map(([s, nome]) => el("button", { onclick: () => { d.remove(); ir(s); } }, el("b", {}, mmss(s)), " " + nome))), c.novo && el("p", {}, "Criado agora pelo Claude com fontes da web. O Professor ainda não revisou."), c.fontes && fontes(c.fontes),
     c.arquivo ? el("p", { class: "nota" }, `Autoria: ${c.autor}. Licença: ${c.licenca}.${c.corte ? ` Corte: ${c.corte}.` : ""}${c.legendas?.length && !c.de ? " Legendas escritas pelo Editor de vídeo." : ""}`, c.outroWeb && " A gravação no idioma original está na ", c.outroWeb && link("versão web", linkClipe(c)), c.outroWeb && ".") : el("p", { class: "nota" }, "Vídeo criado para o aplicativo: texto e contas do Editor de vídeo, narração por voz sintética."),
     el("div", { class: "linha" }, !WEB && el("button", { onclick: () => relatar(c) }, "Relatar erro"), el("button", { onclick: () => d.remove() }, "Fechar")));
-  n.append(d);
+  const ct = continua(c); if (ct) d.querySelector("h3").after(ct); n.append(d);
 }
 const mmss = (n) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
-const cabeca = (x) => { const a = as(x.t), l = lugarNoPlano(raiz(x)); return el("div", { class: "topo" }, l ? `${l.p.nome.split(":")[0].split(",")[0]} · etapa ${l.i + 1} de ${l.p.etapas.length}` : `${a.sub} · ${a.nome}`); };
+const cabeca = (x) => { const a = as(x.t), l = lugarNoPlano(raiz(x)), sq = naSequencia(x); return el("div", { class: "topo" }, l ? sq.assunto ? `${a.nome} · aula ${sq.i + 1} de ${sq.l.length}` : `${sq.p.nome.split(":")[0].split(",")[0]} · etapa ${sq.p.etapas.findIndex((e) => e.aulas.includes(raiz(x))) + 1} de ${sq.p.etapas.length}` : `${a.sub} · ${a.nome}`); };
+// A aula seguinte do mesmo assunto, na ordem do plano. Assim uma aula que só apresenta o tema leva à que aprofunda.
+function naSequencia(x) {
+  const id = raiz(x), de = planoDe.get(id), p = [...planos.filter((p) => p.id === de), ...seguidos(), ...planos].find((p) => p.etapas.some((e) => e.aulas.includes(id))); if (!p) return null;
+  const { assunto } = p.etapas.find((e) => e.aulas.includes(id)), l = p.etapas.filter((e) => !assunto || e.assunto === assunto).flatMap((e) => e.aulas).filter((k) => k === id || (aulaPorId(k) && !M.recusado(estado, k))), i = l.indexOf(id);
+  return { p, assunto, l, i, prox: l[i + 1] };
+}
+function continua(x) { const s = naSequencia(x), v = s?.prox && aulaPorId(s.prox); return v && el("button", { class: "continua", onclick: () => { planoDe.set(v.id, s.p.id); abrirVideo(versaoInicial(v)); } }, el("span", {}, "Continua em"), el("b", {}, versaoInicial(v).titulo)); }
 const longa = (x) => x.duracao > M.P.aulaLonga * 60 && x.fim == null && !estado.cortes?.[x.id];
 const TEMPOS = { descricao: "tempos da descrição do vídeo", legenda: "tempos da legenda publicada pelo autor", espectador: "tempos marcados por um espectador nos comentários" };
 // Trecho em destaque e o resto da aula à mão: ir(inicio, fim) toca aqui; sem ela, cada parte abre no YouTube.
@@ -334,7 +341,7 @@ function cartaoPronto(v) {
   const info = el("p", { class: "fraca tr" }), contar = () => { const c = corte(); const meu = estado.cortes?.[v.id]; info.textContent = c ? `Trecho${!meu && v.trecho ? `, ${v.trecho}` : ""}: ${mmss(c[0])}${c[1] ? " a " + mmss(c[1]) + (v.duracao ? " de " + mmss(v.duracao) : "") : " em diante"}` : `Aula inteira${v.duracao ? `, ${Math.max(1, Math.round(v.duracao / 60))} min` : ""}.`; };
   const abrir = el("a", { class: "bt", href: url(), target: "_blank", rel: "noopener", onclick: () => marcarVisto(v) }, WEB ? "Abrir no YouTube" : [ic("assistir"), el("span", {}, "Assistir")]);
   const ex = acao("exercicio", "Exercício", () => praticar(v.t, v.id)), er = !WEB && el("button", { onclick: () => relatar(v) }, "Relatar erro");
-  const titulo = [el("h2", {}, v.titulo), v.canal && el("p", { class: "canal" }, v.canal + (v.idioma === "en" ? " · em inglês" : "")), v.errata && el("p", { class: "fraca" }, el("b", {}, "Correção do próprio autor: "), v.errata)];
+  const titulo = [el("h2", {}, v.titulo), v.canal && el("p", { class: "canal" }, v.canal + (v.idioma === "en" ? " · em inglês" : "")), v.errata && el("p", { class: "fraca" }, el("b", {}, "Correção do próprio autor: "), v.errata), continua(v)];
   const sobre = [!WEB && info, v.resumo && el("p", { class: "fraca" }, v.resumo), v.novo ? el("p", { class: "fraca" }, "Encontrada agora pelo Claude. O Professor ainda não conferiu.") : v.conferida ? el("p", { class: "fraca" }, "Assunto conferido ", v.modo === "descricao" ? "na descrição do canal no YouTube" : ["em ", link("página do autor ou da instituição", v.base)], ".") : el("p", { class: "fraca" }, "Conteúdo ainda não conferido: escolhida pelo título.")];
   if (!WEB) {
     contar();
@@ -424,9 +431,9 @@ function cartaoTrecho(c) {
   vd.addEventListener("loadedmetadata", () => { linha.max = vd.duration; marcas.replaceChildren(...caps.filter(([s]) => s > 0).map(([s]) => el("i", { style: `left:${s / vd.duration * 100}%` }))); andar(); });
   vd.addEventListener("timeupdate", andar); for (const e of ["play", "pause"]) vd.addEventListener(e, () => { toca.replaceChildren(ic(vd.paused ? "assistir" : "pausa")); toca.setAttribute("aria-label", vd.paused ? "Tocar" : "Pausar"); mostrarControles(); });
   const bEx = acao("exercicio", "Exercício", () => { p.parar(); praticar(c.t, raiz(c)); });
-  vd.addEventListener("ended", () => { marcarVisto(c); bEx.classList.add("chama"); }); vd.addEventListener("playing", () => bEx.classList.remove("chama")); acertar();
+  const ct = continua(c); if (ct) ct.hidden = true; vd.addEventListener("ended", () => { marcarVisto(c); bEx.classList.add("chama"); if (ct) ct.hidden = false; }); vd.addEventListener("playing", () => { bEx.classList.remove("chama"); if (ct) ct.hidden = true; }); acertar();
   const quadro = el("div", { class: "quadro" }), barra = el("div", { class: "comandos" }, toca, el("div", { class: "trilho" }, marcas, linha), tempo, idi, vel, botaoCheia(quadro, () => vd.videoWidth > vd.videoHeight));
-  quadro.append(vd, leg, barra);
+  quadro.append(vd, leg, barra, ...(ct ? [ct] : []));
   const n = el("article", { class: `card trecho imersivo ${emPe ? "vert " : ""}${area(c.t)}` }, quadro, el("div", { class: "palco" }, cabeca(c), el("h2", {}, c.titulo)),
     el("div", { class: "pe" }, c.idioma !== "sem fala" && som, bEx, bNota(c), acao("sobre", caps.length ? "Partes" : "Sobre", () => { p.parar(); detalhes(n, cv, (s) => { ir(s); vd.play().catch(() => {}); }); })));
   n.entrar = () => { if (vista !== "videos") return; if (atual && atual !== p) atual.parar(); atual = p; if (c.outro) trocarIdioma(); acertar(); vel.acertar(); vd.play().catch(() => { vd.muted = true; vd.play().catch(() => {}); }); };
@@ -757,7 +764,7 @@ const vezPlano = {};
 function aulaDoPlano() {
   // A área sai na mesma proporção do resto do feed (concurso em "conc"); dentro dela, os planos se revezam.
   const outras = M.sortear([["mod", "ger"], ["ger", "mod"]], [1, 1]), ordem = Math.random() < (estado.conc ?? .7) ? ["eng", ...outras] : [...outras, "eng"];
-  for (const a of ordem) { const l = seguidosDe(a); for (let k = 0; k < l.length; k++) { const p = l[(vezPlano[a] = (vezPlano[a] ?? -1) + 1) % l.length], n = proximoPasso(p, (id) => { const x = aulaPorId(id); return naTela.includes(id) || !(noFeed(x) || (WEB && x.ok && x.url)); }); if (n?.id) { planoDe.set(n.id, p.id); return aulaPorId(n.id); } } }
+  for (const a of ordem) { const l = seguidosDe(a); for (let k = 0; k < l.length; k++) { const p = l[(vezPlano[a] = (vezPlano[a] ?? -1) + 1) % l.length], n = proximoPasso(p, (id) => { const x = aulaPorId(id); return naTela.includes(id) || !(noFeed(x) || noFeed(versaoInicial(x)) || (WEB && x.ok && x.url)); }); if (n?.id) { planoDe.set(n.id, p.id); return aulaPorId(n.id); } } }
   return null;
 }
 // Ritmo: minutos que faltam em cada plano e em quantas semanas eles cabem, com o tempo diário de Ajustes. A área recebe a mesma parte que tem no feed.
@@ -772,6 +779,12 @@ function ritmoSemana() {
   const l = seguidos().filter((p) => minutosSemana(p)), t = l.reduce((s, p) => { const f = faltaPlano(p), k = f.min ? Math.min(1, minutosSemana(p) / f.min) : 0; return { a: s.a + f.aulas * k, q: s.q + f.qs * k }; }, { a: 0, q: 0 });
   return l.length ? `Com ${M.P.tempoDia >= 60 ? (M.P.tempoDia / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " h" : M.P.tempoDia + " min"} por dia, cabem na semana cerca de ${Math.round(t.a)} aulas e ${Math.round(t.q)} exercícios novos, com ${M.P.tempoRevisao}% do tempo para revisão.` : "";
 }
+// Plano com muitos tópicos: as etapas ficam dentro do assunto, e só o assunto atual vem aberto.
+function gruposDe(p, d, px, um) {
+  if (!p.etapas.some((e) => e.grupo)) return [el("ol", { class: "etapas" }, p.etapas.map(um))];
+  const g = []; p.etapas.forEach((e, i) => { if (g.at(-1)?.n !== e.grupo) g.push({ n: e.grupo, l: [] }); g.at(-1).l.push(i); });
+  return g.map(({ n, l }) => el("details", { class: "grupo", open: px && l.includes(px.i) }, el("summary", {}, el("b", {}, n), el("span", { class: "nota" }, l.length > 1 ? ` ${l.filter((i) => d[i].fim).length} de ${l.length}` : d[l[0]].fim ? " feita" : "")), el("ol", { class: "etapas" }, l.map((i) => um(p.etapas[i], i)))));
+}
 const TIPOS = { proprio: "Montado para você", clonado: "Igual ao curso", misto: "Curso com acréscimos" };
 function desenharPlanos() {
   const abertos = new Set([...document.querySelectorAll("#planos details[open]")].map((d) => d.dataset.p));
@@ -780,9 +793,9 @@ function desenharPlanos() {
     const d = p.etapas.map(andamento), n = d.filter((x) => x.fim).length, tot = d.reduce((s, x) => s + x.a.length + x.q.length, 0), fez = d.reduce((s, x) => s + x.av + x.qf, 0), px = proximoPasso(p);
     return el("details", { class: "plano", "data-p": p.id, open: abertos.has(p.id) }, el("summary", {}, el("span", { class: "nota" }, TIPOS[p.tipo]), el("b", {}, p.nome), el("div", { class: "barra" }, el("i", { style: `width:${tot ? fez / tot * 100 : 0}%` })), el("span", { class: "nota" }, `${n} de ${p.etapas.length} etapas. ${ritmo(p)}`)),
       el("button", { class: "cheio largo", onclick: () => seguirPlano(p) }, !px ? "Plano concluído" : fez ? `Continuar: ${px.e.nome}` : "Começar"), el("p", { class: "nota" }, p.porque),
-      el("ol", { class: "etapas" }, p.etapas.map((e, i) => el("li", { class: d[i].fim ? "feita" : "" }, el("div", {}, el("b", {}, e.nome), e.extra && el("span", { class: "nota" }, " · acréscimo nosso")),
+      ...gruposDe(p, d, px, (e, i) => el("li", { class: d[i].fim ? "feita" : "" }, el("div", {}, el("b", {}, e.nome), e.extra && el("span", { class: "nota" }, " · acréscimo nosso")),
         d[i].a.map((id) => el("button", { class: "passo", onclick: () => { planoDe.set(id, p.id); abrirVideo(versaoInicial(aulaPorId(id))); } }, ic("assistir"), el("span", {}, aulaPorId(id).titulo), visto(id) && el("span", { class: "nota" }, "vista"))),
-        d[i].q.length ? el("button", { class: "passo", onclick: () => praticarEtapa(p, i) }, ic("exercicio"), el("span", {}, `${d[i].q.length} ${d[i].q.length === 1 ? "exercício" : "exercícios"}`), d[i].qf > 0 && el("span", { class: "nota" }, `${d[i].qf} de ${d[i].q.length}`)) : el("p", { class: "nota" }, "Exercícios a caminho.")))),
+        d[i].q.length ? el("button", { class: "passo", onclick: () => praticarEtapa(p, i) }, ic("exercicio"), el("span", {}, `${d[i].q.length} ${d[i].q.length === 1 ? "exercício" : "exercícios"}`), d[i].qf > 0 && el("span", { class: "nota" }, `${d[i].qf} de ${d[i].q.length}`)) : el("p", { class: "nota" }, "Exercícios a caminho."))),
       p.fontes.length > 0 && fontes(p.fontes));
   }
 }

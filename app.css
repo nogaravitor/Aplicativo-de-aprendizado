@@ -181,3 +181,8 @@ body.web.rodando:not(.recolhido)[data-cartao=yt][data-vista=videos],body.web:not
 body.web:not(.recolhido) .pronto.rodando:not(.commeio) .tela{margin-left:var(--centro)}}
 /* Nossos vídeos deitados não têm o fundo do kit: a sobra em volta é preta. */
 .trecho:not(.vert) .quadro,.trecho .quadro:fullscreen{background:#000}.vert .quadro:fullscreen{background:#0b0d13}
+
+/* sequência das aulas e planos por assunto */
+.continua{display:grid;justify-content:start;justify-items:start;gap:2px;text-align:left;width:100%;margin:8px 0;padding:10px 14px;min-height:48px}.continua span{font-size:.8em;opacity:.8}.continua b{font-weight:600}.continua[hidden]{display:none}
+.grupo{border-top:1px solid var(--lin,rgba(127,127,127,.25))}.grupo>summary{padding:13px 0;cursor:pointer;min-height:48px;box-sizing:border-box}
+.imersivo .quadro>.continua{position:absolute;z-index:4;left:50%;top:44%;transform:translate(-50%,-50%);width:min(88%,420px);margin:0;background:rgba(20,22,28,.94);color:#fff;border:1px solid rgba(255,255,255,.35)}
